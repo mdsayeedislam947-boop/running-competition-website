@@ -169,6 +169,12 @@ a.big.blue{background:#1d4ed8}button.big.grey{background:#374151}button.big.red{
       <div class="card">
         <h2>Registrations <span id="regCount"></span></h2>
         <p id="regTotals" class="small"></p>
+        <div class="row" id="regFilters">
+          <button style="background:#374151" onclick="setRegFilter('all')">All</button>
+          <button style="background:#b45309" onclick="setRegFilter('pending')">Pending Verification</button>
+          <button style="background:#15803d" onclick="setRegFilter('verified')">Approved</button>
+          <button style="background:#b91c1c" onclick="setRegFilter('rejected')">Rejected</button>
+        </div>
         <a class="big blue" href="/api/excel">⬇ Excel List Download (.xlsx)</a>
         <a class="big blue" href="/api/csv">⬇ CSV List Download</a>
         <a class="big blue" href="/forms/all" target="_blank">⬇ All Forms (Print / PDF)</a>
@@ -398,8 +404,8 @@ function findSlip(){
   var id=$('s-id').value.trim().toUpperCase(), phone=$('s-mobile').value.replace(/\D/g,'').slice(-10);
   api('GET','/api/slip?id='+encodeURIComponent(id)+'&phone='+encodeURIComponent(phone))
   .then(function(j){
-    var st=j.slip.status==='verified'?'Payment Verified ✓'
-      :j.slip.status==='rejected'?'Payment Rejected':'Payment Verification Pending';
+    var st=j.slip.status==='verified'?'Approved ✓'
+      :j.slip.status==='rejected'?'Rejected':'Pending Verification';
     $('slipOk').innerHTML='<b>'+esc(j.slip.id)+'</b> — '+esc(j.slip.name)+'<br>Status: <b>'+esc(st)+'</b>'
       +'<a class="big" href="'+esc(j.slipUrl)+'">Slip Kholo / Download Karo</a>';
     $('slipOk').classList.remove('hidden');
@@ -460,33 +466,46 @@ function changePassword(){
     $('o-oldpass').value=''; $('o-changepass').value='';
   }).catch(function(e){ showErr('passErr',e.message); });
 }
+var regFilter='all', allRegs=[];
+function setRegFilter(f){ regFilter=f; renderRegistrations(); }
+function statusLabel(st){
+  return st==='verified'?'Approved ✓':st==='rejected'?'Rejected ✗':'Pending Verification';
+}
 function loadRegistrations(){
   api('GET','/api/registrations').then(function(j){
-    var regs=j.registrations;
+    allRegs=j.registrations;
+    renderRegistrations();
+  }).catch(function(e){ $('regList').innerHTML='<div class="err">'+esc(e.message)+'</div>'; });
+}
+function renderRegistrations(){
+    var regs=allRegs;
     var verified=regs.filter(function(r){return r.status==='verified';});
+    var pending=regs.filter(function(r){return r.status==='pending';});
+    var rejected=regs.filter(function(r){return r.status==='rejected';});
     var collected=verified.reduce(function(s,r){return s+r.fee;},0);
     $('regCount').textContent='('+regs.length+')';
-    $('regTotals').textContent='Verified: '+verified.length+' • Pending: '
-      +regs.filter(function(r){return r.status==='pending';}).length
-      +' • Collected (verified): ₹'+collected;
-    $('regList').innerHTML=regs.length?regs.map(function(r){
+    $('regTotals').textContent='All: '+regs.length+' • Pending Verification: '+pending.length
+      +' • Approved: '+verified.length+' • Rejected: '+rejected.length
+      +' • Collected (approved): ₹'+collected;
+    var shown=regFilter==='all'?regs:regs.filter(function(r){return r.status===regFilter;});
+    $('regList').innerHTML=shown.length?shown.map(function(r){
       return '<div class="reg"><b class="bib">'+esc(r.id)+'</b> '
-      +'<span class="badge b-'+esc(r.status)+'">'+esc(r.status)+'</span><br>'
+      +'<span class="badge b-'+esc(r.status)+'">'+esc(statusLabel(r.status))+'</span><br>'
       +'<b>'+esc(r.name)+'</b> • '+esc(r.category)+' • Age '+esc(r.age)+' • '+esc(r.gender)+'<br>'
       +'Father: '+esc(r.fatherName)+' • Mobile: '+esc(r.mobile)+'<br>'
       +'Aadhaar: '+esc(r.aadhaar)+'<br>Address: '+esc(r.address)+'<br>'
       +'Fee: ₹'+esc(r.fee)+' • UTR: '+esc(r.utr)
       +'<div class="row">'
-      +'<button style="background:#15803d" onclick="setStatus(\''+r.id+'\',\'verified\')">✓ Verify</button>'
-      +'<button style="background:#b91c1c" onclick="setStatus(\''+r.id+'\',\'rejected\')">Reject</button>'
+      +'<button style="background:#15803d" onclick="setStatus(\''+r.id+'\',\'verified\')">✓ Approve</button>'
+      +'<button style="background:#b91c1c" onclick="setStatus(\''+r.id+'\',\'rejected\')">✗ Reject</button>'
+      +'<button style="background:#b45309" onclick="setStatus(\''+r.id+'\',\'pending\')">Pending</button>'
       +'<a style="background:#1d4ed8" href="/form/'+r.id+'" target="_blank">⬇ Form</a>'
       +(r.runnerPhoto?'<a style="background:#7c3aed" href="/api/runner-photo?id='+r.id+'" target="_blank">Runner Photo</a>':'')
       +'<a style="background:#374151" href="/api/aadhaar-file?id='+r.id+'" target="_blank">Aadhaar File</a>'
       +(r.paymentScreenshot?'<a style="background:#b45309" href="/api/payment-file?id='+r.id+'" target="_blank">Payment Screenshot</a>':'')
       +'<button style="background:#111827" onclick="deleteReg(\''+r.id+'\')">Delete</button>'
       +'</div></div>';
-    }).join(''):'<p class="small">Abhi koi registration nahi hai.</p>';
-  }).catch(function(e){ $('regList').innerHTML='<div class="err">'+esc(e.message)+'</div>'; });
+    }).join(''):'<p class="small">Is list me abhi koi registration nahi hai.</p>';
 }
 function setStatus(id,status){
   api('POST','/api/verify',{id:id,status:status}).then(loadRegistrations)

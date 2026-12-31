@@ -222,9 +222,9 @@ function slipData(r) {
 
 function slipHtml(r, opts = {}) {
   const s = db.settings;
-  const statusText = r.status === 'verified' ? 'Payment Verified ✓'
-    : r.status === 'rejected' ? 'Payment Rejected — organizer se sampark karein'
-    : 'Payment Verification Pending';
+  const statusText = r.status === 'verified' ? 'Approved ✓'
+    : r.status === 'rejected' ? 'Rejected — organizer se sampark karein'
+    : 'Pending Verification';
   const statusColor = r.status === 'verified' ? '#15803d'
     : r.status === 'rejected' ? '#b91c1c' : '#b45309';
   const rows = [
