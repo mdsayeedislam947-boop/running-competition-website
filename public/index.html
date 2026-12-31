@@ -64,14 +64,14 @@ a.big.blue{background:#1d4ed8}button.big.grey{background:#374151}button.big.red{
   <section id="page-register">
     <div class="card" id="closedCard" style="display:none">
       <h2 class="center">Registration Opening Soon</h2>
-      <p class="center">Organizer abhi setup kar raha hai. Thodi der baad phir try karo.</p>
+      <p class="center">The organizer is setting up. Please try again in a little while.</p>
     </div>
     <div class="card" id="formCard">
       <h2>Runner Registration Form</h2>
       <label>Name *</label><input id="f-name" autocomplete="name">
       <label>Age *</label><input id="f-age" type="number" min="5" max="100" inputmode="numeric">
       <label>Gender *</label>
-      <select id="f-gender"><option value="">-- Chuno --</option><option>Male</option><option>Female</option><option>Other</option></select>
+      <select id="f-gender"><option value="">-- Select --</option><option>Male</option><option>Female</option><option>Other</option></select>
       <label>Father Name *</label><input id="f-father">
       <label>Mobile Number *</label><input id="f-mobile" type="tel" maxlength="13" inputmode="numeric" placeholder="10 digit">
       <label>Aadhaar Number *</label><input id="f-aadhaar" maxlength="14" inputmode="numeric" placeholder="12 digit">
@@ -85,18 +85,18 @@ a.big.blue{background:#1d4ed8}button.big.grey{background:#374151}button.big.red{
         <label><input type="radio" name="fit" value="Fit"> Fit ✓</label>
         <label><input type="radio" name="fit" value="Unfit"> Unfit</label>
       </div>
-      <div class="warn hidden" id="unfitWarn">Sirf Fit runner hi register kar sakta hai.</div>
+      <div class="warn hidden" id="unfitWarn">Only Fit runners can register.</div>
       <label class="check"><input type="checkbox" id="f-rules"> I will obey all competition rules ✓</label>
       <div class="err hidden" id="formErr"></div>
-      <button class="big" onclick="toPayment()">Continue — Fees Pay Karo →</button>
+      <button class="big" onclick="toPayment()">Continue — Pay Entry Fee →</button>
     </div>
 
     <div class="card hidden" id="payCard">
-      <h2 class="center">Entry Fee Pay Karo</h2>
+      <h2 class="center">Pay Entry Fee</h2>
       <p class="center" style="font-size:20px"><b id="payAmount"></b></p>
-      <p class="center small"><b>Step 1:</b> QR scan karo ya apna UPI app chuno aur payment karo.<br>
-      <b>Step 2:</b> Wapas aakar Transaction ID (UTR) dalo + payment screenshot upload karo (dono compulsory).<br>
-      <b>Step 3:</b> Neeche bada green button dabao — slip turant milegi.</p>
+      <p class="center small"><b>Step 1:</b> Scan the QR code or choose your UPI app and make the payment.<br>
+      <b>Step 2:</b> Come back and enter the Transaction ID (UTR) + upload the payment screenshot (both compulsory).<br>
+      <b>Step 3:</b> Press the big green button below — you will get your slip immediately.</p>
       <img id="qrImg" alt="Payment QR" style="display:none;margin:12px auto;border:2px solid #111;border-radius:8px;max-width:280px;width:100%">
       <canvas id="qrCanvas" width="280" height="280"></canvas>
       <div class="paybtns">
@@ -105,26 +105,26 @@ a.big.blue{background:#1d4ed8}button.big.grey{background:#374151}button.big.red{
         <a class="paytm" id="payPaytm" href="#">Pay with Paytm</a>
         <a class="other" id="payOther" href="#">Pay with Other UPI App</a>
       </div>
-      <button class="big grey" onclick="copyUpi()">UPI ID Copy Karo: <span id="upiText"></span></button>
+      <button class="big grey" onclick="copyUpi()">Copy UPI ID: <span id="upiText"></span></button>
       <button class="big grey" onclick="downloadQr()">⬇ QR Image Download</button>
-      <p class="small center">App na khule to: UPI ID copy karke apne UPI app me manually pay karo,
-      ya QR image download karke UPI app ki gallery se scan karo.</p>
+      <p class="small center">If the app does not open: copy the UPI ID and pay manually in your UPI app,
+      or download the QR image and scan it from your UPI app gallery.</p>
       <label>Transaction ID (UTR) * Compulsory</label>
-      <input id="f-utr" placeholder="Payment ke baad mila number">
+      <input id="f-utr" placeholder="Number received after payment">
       <label>Payment Screenshot Upload * Compulsory</label>
       <input id="f-payscreenshot" type="file" accept="image/jpeg,image/png,image/webp">
       <div class="err hidden" id="payErr"></div>
-      <button class="big" id="submitBtn" style="font-size:20px;padding:19px" onclick="submitRegistration()">✅ Payment Complete — Submit Karo</button>
-      <button class="big grey" onclick="backToForm()">← Form par wapas</button>
+      <button class="big" id="submitBtn" style="font-size:20px;padding:19px" onclick="submitRegistration()">✅ Payment Complete — Submit</button>
+      <button class="big grey" onclick="backToForm()">← Back to Form</button>
     </div>
 
     <div class="card hidden" id="doneCard">
-      <h2 class="center">Registration Ho Gaya! 🎉</h2>
+      <h2 class="center">Registration Done! 🎉</h2>
       <p class="center" style="font-size:22px">Bib Number: <b id="doneBib"></b></p>
-      <p class="center">Slip par abhi "Payment Verification Pending" dikhega.
-      Organizer payment check karke verify karega.</p>
-      <a class="big" id="doneSlipLink" href="#">Meri Slip Kholo / Download Karo</a>
-      <p class="small center">Slip baad me "My Slip" tab me Bib Number + Mobile se bhi milegi.</p>
+      <p class="center">Your slip will show "Pending Verification" for now.
+      The organizer will check the payment and approve it.</p>
+      <a class="big" id="doneSlipLink" href="#">Open / Download My Slip</a>
+      <p class="small center">You can also get your slip later from the "My Slip" tab with Bib Number + Mobile.</p>
     </div>
   </section>
 
@@ -136,19 +136,19 @@ a.big.blue{background:#1d4ed8}button.big.grey{background:#374151}button.big.red{
       <label>Mobile Number</label><input id="s-mobile" type="tel" maxlength="13" inputmode="numeric">
       <div class="err hidden" id="slipErr"></div>
       <div class="ok hidden" id="slipOk"></div>
-      <button class="big" onclick="findSlip()">Slip Dekho</button>
+      <button class="big" onclick="findSlip()">View Slip</button>
     </div>
   </section>
 
   <!-- ORGANIZER -->
   <section id="page-organizer" class="hidden">
     <div class="card hidden" id="setupCard">
-      <h2>Organizer Setup (Pehli Baar)</h2>
-      <p class="small">Apna password banao aur competition ki details bharo. Ye sirf ek baar hoga.</p>
+      <h2>Organizer Setup (First Time)</h2>
+      <p class="small">Create your password and fill in the competition details. This is done only once.</p>
       <label>Organizer Password *</label><input id="o-newpass" type="password">
       <div id="settingsFields1"></div>
       <div class="err hidden" id="setupErr"></div>
-      <button class="big" onclick="doSetup()">Setup Save Karo</button>
+      <button class="big" onclick="doSetup()">Save Setup</button>
     </div>
 
     <div class="card hidden" id="loginCard">
@@ -164,7 +164,7 @@ a.big.blue{background:#1d4ed8}button.big.grey{background:#374151}button.big.red{
         <div id="settingsFields2"></div>
         <div class="err hidden" id="settingsErr"></div>
         <div class="ok hidden" id="settingsOk"></div>
-        <button class="big" onclick="saveSettings()">Settings Save Karo</button>
+        <button class="big" onclick="saveSettings()">Save Settings</button>
       </div>
       <div class="card">
         <h2>Registrations <span id="regCount"></span></h2>
@@ -183,11 +183,11 @@ a.big.blue{background:#1d4ed8}button.big.grey{background:#374151}button.big.red{
       </div>
       <div class="card">
         <h2>Password</h2>
-        <label>Purana Password</label><input id="o-oldpass" type="password">
-        <label>Naya Password</label><input id="o-changepass" type="password">
+        <label>Old Password</label><input id="o-oldpass" type="password">
+        <label>New Password</label><input id="o-changepass" type="password">
         <div class="err hidden" id="passErr"></div>
         <div class="ok hidden" id="passOk"></div>
-        <button class="big grey" onclick="changePassword()">Password Change Karo</button>
+        <button class="big grey" onclick="changePassword()">Change Password</button>
         <button class="big red" onclick="doLogout()">Logout</button>
       </div>
     </div>
@@ -219,14 +219,14 @@ function showTab(name){
 function settingsFormHtml(prefix){
   var s=state.settings||{};
   return '<label>Competition Name</label><input id="'+prefix+'-name" value="'+esc(s.competitionName||'')+'">'
-  +'<label>Date</label><input id="'+prefix+'-date" value="'+esc(s.date||'')+'" placeholder="Jaise: 15 January 2027">'
-  +'<label>Venue (Jagah)</label><input id="'+prefix+'-venue" value="'+esc(s.venue||'')+'">'
-  +'<label>Categories (comma se alag)</label><input id="'+prefix+'-categories" value="'+esc((s.categories||[]).join(', '))+'" placeholder="5 KM, 10 KM">'
+  +'<label>Date</label><input id="'+prefix+'-date" value="'+esc(s.date||'')+'" placeholder="Example: 15 January 2027">'
+  +'<label>Venue</label><input id="'+prefix+'-venue" value="'+esc(s.venue||'')+'">'
+  +'<label>Categories (separated by comma)</label><input id="'+prefix+'-categories" value="'+esc((s.categories||[]).join(', '))+'" placeholder="5 KM, 10 KM">'
   +'<label>Entry Fee (₹)</label><input id="'+prefix+'-fee" type="number" min="0" value="'+esc(s.fee!=null?s.fee:200)+'">'
-  +'<label>Apni UPI ID *</label><input id="'+prefix+'-upi" value="'+esc(s.upiId||'')+'" placeholder="name@okhdfcbank">'
+  +'<label>Your UPI ID *</label><input id="'+prefix+'-upi" value="'+esc(s.upiId||'')+'" placeholder="name@okhdfcbank">'
   +'<label>Payment QR Code Upload * Compulsory</label>'
-  +(s.hasQr?'<img src="/api/payment-qr" style="max-width:180px;border:2px solid #111;border-radius:8px;display:block;margin-bottom:8px"><p class="small">QR upload ho chuka hai ✓ Naya QR dalna hai to neeche choose karo.</p>'
-           :'<p class="small">Apne UPI app se apna QR code download/screenshot karke yahan upload karo. Bina QR upload kiye registration open nahi hogi.</p>')
+  +(s.hasQr?'<img src="/api/payment-qr" style="max-width:180px;border:2px solid #111;border-radius:8px;display:block;margin-bottom:8px"><p class="small">QR already uploaded ✓ Choose below to upload a new QR.</p>'
+           :'<p class="small">Download/screenshot your QR code from your UPI app and upload it here. Registration cannot open without QR upload.</p>')
   +'<input id="'+prefix+'-qrfile" type="file" accept="image/jpeg,image/png,image/webp">'
   +'<label class="check"><input type="checkbox" id="'+prefix+'-open" '+(s.open?'checked':'')+'> Registration Open</label>';
 }
@@ -294,20 +294,20 @@ function formValues(){
   };
 }
 function validateForm(v){
-  if(!v.name) return 'Name dalo.';
-  if(!v.age||v.age<5||v.age>100) return 'Sahi Age dalo.';
-  if(!v.gender) return 'Gender chuno.';
-  if(!v.fatherName) return 'Father name dalo.';
-  if(v.mobile.length!==10) return 'Sahi 10-digit Mobile number dalo.';
-  if(v.aadhaar.length!==12) return 'Aadhaar number 12 digit ka hona chahiye.';
-  if(!v.file) return 'Aadhaar card ki photo/PDF upload karo.';
-  if(v.file.size>10*1024*1024) return 'Aadhaar file 10 MB se chhoti rakho.';
-  if(!v.photo) return 'Runner ki photo upload karo.';
-  if(v.photo.size>10*1024*1024) return 'Runner photo 10 MB se chhoti rakho.';
-  if(!v.address) return 'Address dalo.';
-  if(!v.category) return 'Category chuno.';
-  if(v.fit!=='Fit') return 'Sirf Fit runner hi register kar sakta hai.';
-  if(!v.rules) return '"I will obey all competition rules" par tick karo.';
+  if(!v.name) return 'Please enter your name.';
+  if(!v.age||v.age<5||v.age>100) return 'Please enter a correct age.';
+  if(!v.gender) return 'Please select gender.';
+  if(!v.fatherName) return 'Please enter father name.';
+  if(v.mobile.length!==10) return 'Please enter a correct 10-digit mobile number.';
+  if(v.aadhaar.length!==12) return 'Aadhaar number must be 12 digits.';
+  if(!v.file) return 'Please upload Aadhaar card photo/PDF.';
+  if(v.file.size>10*1024*1024) return 'Aadhaar file must be smaller than 10 MB.';
+  if(!v.photo) return 'Please upload runner photo.';
+  if(v.photo.size>10*1024*1024) return 'Runner photo must be smaller than 10 MB.';
+  if(!v.address) return 'Please enter address.';
+  if(!v.category) return 'Please select category.';
+  if(v.fit!=='Fit') return 'Only Fit runners can register.';
+  if(!v.rules) return 'Please tick "I will obey all competition rules".';
   return '';
 }
 function upiParams(){
@@ -351,10 +351,10 @@ function backToForm(){
 }
 function copyUpi(){
   var id=state.settings.upiId;
-  function done(){ alert('UPI ID copy ho gayi: '+id); }
+  function done(){ alert('UPI ID copied: '+id); }
   if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(id).then(done,function(){prompt('UPI ID copy karo:',id);});
-  } else prompt('UPI ID copy karo:',id);
+    navigator.clipboard.writeText(id).then(done,function(){prompt('Copy UPI ID:',id);});
+  } else prompt('Copy UPI ID:',id);
 }
 function downloadQr(){
   if(state.settings.hasQr){
@@ -374,11 +374,11 @@ function submitRegistration(){
   var v=formValues(), err=validateForm(v);
   var utr=$('f-utr').value.trim();
   var shot=$('f-payscreenshot').files[0];
-  if(!err&&utr.length<6) err='Transaction ID (UTR) dalna compulsory hai.';
-  if(!err&&!shot) err='Payment screenshot upload karna compulsory hai.';
-  if(!err&&shot.size>10*1024*1024) err='Payment screenshot 10 MB se chhota rakho.';
+  if(!err&&utr.length<6) err='Transaction ID (UTR) is compulsory.';
+  if(!err&&!shot) err='Payment screenshot upload is compulsory.';
+  if(!err&&shot.size>10*1024*1024) err='Payment screenshot must be smaller than 10 MB.';
   showErr('payErr',err); if(err) return;
-  var btn=$('submitBtn'); btn.disabled=true; btn.textContent='Bhej raha hai...';
+  var btn=$('submitBtn'); btn.disabled=true; btn.textContent='Submitting...';
   Promise.all([readFileBase64(v.file),readFileBase64(shot),readFileBase64(v.photo)]).then(function(files){
     return api('POST','/api/register',{
       name:v.name,age:v.age,gender:v.gender,fatherName:v.fatherName,mobile:v.mobile,
@@ -394,7 +394,7 @@ function submitRegistration(){
   }).catch(function(e){
     showErr('payErr',e.message);
   }).finally(function(){
-    btn.disabled=false; btn.textContent='✅ Payment Complete — Submit Karo';
+    btn.disabled=false; btn.textContent='✅ Payment Complete — Submit';
   });
 }
 
@@ -407,7 +407,7 @@ function findSlip(){
     var st=j.slip.status==='verified'?'Approved ✓'
       :j.slip.status==='rejected'?'Rejected':'Pending Verification';
     $('slipOk').innerHTML='<b>'+esc(j.slip.id)+'</b> — '+esc(j.slip.name)+'<br>Status: <b>'+esc(st)+'</b>'
-      +'<a class="big" href="'+esc(j.slipUrl)+'">Slip Kholo / Download Karo</a>';
+      +'<a class="big" href="'+esc(j.slipUrl)+'">Open / Download Slip</a>';
     $('slipOk').classList.remove('hidden');
   }).catch(function(e){ showErr('slipErr',e.message); });
 }
@@ -453,7 +453,7 @@ function saveSettings(){
   })
   .then(function(j){
     state.settings=j.settings; renderHeader();
-    $('settingsOk').textContent='Settings save ho gayi ✓';
+    $('settingsOk').textContent='Settings saved ✓';
     $('settingsOk').classList.remove('hidden');
   }).catch(function(e){ showErr('settingsErr',e.message); });
 }
@@ -461,7 +461,7 @@ function changePassword(){
   showErr('passErr',''); $('passOk').classList.add('hidden');
   api('POST','/api/change-password',{oldPassword:$('o-oldpass').value,newPassword:$('o-changepass').value})
   .then(function(){
-    $('passOk').textContent='Password change ho gaya ✓';
+    $('passOk').textContent='Password changed ✓';
     $('passOk').classList.remove('hidden');
     $('o-oldpass').value=''; $('o-changepass').value='';
   }).catch(function(e){ showErr('passErr',e.message); });
@@ -505,14 +505,14 @@ function renderRegistrations(){
       +(r.paymentScreenshot?'<a style="background:#b45309" href="/api/payment-file?id='+r.id+'" target="_blank">Payment Screenshot</a>':'')
       +'<button style="background:#111827" onclick="deleteReg(\''+r.id+'\')">Delete</button>'
       +'</div></div>';
-    }).join(''):'<p class="small">Is list me abhi koi registration nahi hai.</p>';
+    }).join(''):'<p class="small">No registrations in this list yet.</p>';
 }
 function setStatus(id,status){
   api('POST','/api/verify',{id:id,status:status}).then(loadRegistrations)
   .catch(function(e){ alert(e.message); });
 }
 function deleteReg(id){
-  if(!confirm(id+' registration delete karein? Ye wapas nahi aayega.')) return;
+  if(!confirm(id+' registration? This cannot be undone.')) return;
   api('POST','/api/delete',{id:id}).then(loadRegistrations)
   .catch(function(e){ alert(e.message); });
 }

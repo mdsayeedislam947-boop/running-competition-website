@@ -175,10 +175,10 @@ function applyQrUpload(b) {
   if (!q || !q.dataBase64) return '';
   const type = String(q.type || '');
   if (!/^image\/(jpeg|png|webp)$/.test(type))
-    return 'Payment QR photo (JPG/PNG) hona chahiye.';
+    return 'Payment QR must be a photo (JPG/PNG).';
   const buf = Buffer.from(String(q.dataBase64), 'base64');
   if (!buf.length || buf.length > 10 * 1024 * 1024)
-    return 'Payment QR image 10 MB se chhoti rakho.';
+    return 'Payment QR image must be smaller than 10 MB.';
   const ext = type.split('/')[1].replace('jpeg', 'jpg');
   const fileName = 'payment-qr.' + ext;
   fs.writeFileSync(path.join(DATA_DIR, fileName), buf);
@@ -188,9 +188,9 @@ function applyQrUpload(b) {
 function openCheck(settings) {
   if (!settings.open) return '';
   if (!UPI_RE.test(settings.upiId))
-    return 'Registration open karne se pehle sahi UPI ID dalo (jaise name@okhdfcbank).';
+    return 'Please enter a correct UPI ID before opening registration (example: name@okhdfcbank).';
   if (!settings.qrFile)
-    return 'Registration open karne se pehle apna Payment QR code upload karo (compulsory hai).';
+    return 'Please upload your Payment QR code before opening registration (compulsory).';
   return '';
 }
 function cleanSettings(input, base) {
@@ -223,7 +223,7 @@ function slipData(r) {
 function slipHtml(r, opts = {}) {
   const s = db.settings;
   const statusText = r.status === 'verified' ? 'Approved ✓'
-    : r.status === 'rejected' ? 'Rejected — organizer se sampark karein'
+    : r.status === 'rejected' ? 'Rejected — please contact the organizer'
     : 'Pending Verification';
   const statusColor = r.status === 'verified' ? '#15803d'
     : r.status === 'rejected' ? '#b91c1c' : '#b45309';
@@ -285,8 +285,8 @@ ${payImg}
 <button class="grey" onclick="window.print()">Print / Save PDF</button>
 <a class="btn blue" href="/">Home</a>
 </div>
-<p class="hint">Download na ho to: slip ki photo par long-press (dabakar rakho) → "Download image" / "Save to Photos".<br>
-WhatsApp ke andar khula hai to pehle ⋮ → Open in Chrome karo.</p>
+<p class="hint">If download does not work: long-press the slip image → "Download image" / "Save to Photos".<br>
+If opened inside WhatsApp, first tap ⋮ → Open in Chrome.</p>
 </div>
 <script>
 var LINES=${JSON.stringify([
@@ -354,9 +354,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && p === '/api/payment-qr') {
       const q = db.settings.qrFile;
-      if (!q) return sendJson(res, 404, { error: 'QR upload nahi hua hai.' });
+      if (!q) return sendJson(res, 404, { error: 'QR has not been uploaded.' });
       const fp = path.join(DATA_DIR, path.basename(q.fileName));
-      if (!fs.existsSync(fp)) return sendJson(res, 404, { error: 'QR nahi mila.' });
+      if (!fs.existsSync(fp)) return sendJson(res, 404, { error: 'QR not found.' });
       return send(res, 200, fs.readFileSync(fp), q.type);
     }
     if (req.method === 'GET' && p === '/api/state') {
@@ -364,10 +364,10 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && p === '/api/setup') {
-      if (db.organizer) return sendJson(res, 400, { error: 'Organizer password already set. Login karo.' });
+      if (db.organizer) return sendJson(res, 400, { error: 'Organizer password already set. Please login.' });
       const b = await readBody(req);
       if (!b.password || String(b.password).length < 4)
-        return sendJson(res, 400, { error: 'Password kam se kam 4 character ka rakho.' });
+        return sendJson(res, 400, { error: 'Password must be at least 4 characters.' });
       db.settings = cleanSettings(b.settings || {}, db.settings);
       const qrErr = applyQrUpload(b);
       if (qrErr) return sendJson(res, 400, { error: qrErr });
@@ -381,7 +381,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && p === '/api/login') {
       const b = await readBody(req);
       if (!checkPassword(b.password || ''))
-        return sendJson(res, 401, { error: 'Galat password.' });
+        return sendJson(res, 401, { error: 'Wrong password.' });
       sessionCookie(res);
       return sendJson(res, 200, { ok: true });
     }
@@ -392,19 +392,19 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true });
     }
     if (req.method === 'POST' && p === '/api/change-password') {
-      if (!isAuthed(req)) return sendJson(res, 401, { error: 'Login karo pehle.' });
+      if (!isAuthed(req)) return sendJson(res, 401, { error: 'Please login first.' });
       const b = await readBody(req);
       if (!checkPassword(b.oldPassword || ''))
-        return sendJson(res, 401, { error: 'Purana password galat hai.' });
+        return sendJson(res, 401, { error: 'Old password is wrong.' });
       if (!b.newPassword || String(b.newPassword).length < 4)
-        return sendJson(res, 400, { error: 'Naya password kam se kam 4 character ka rakho.' });
+        return sendJson(res, 400, { error: 'New password must be at least 4 characters.' });
       const salt = crypto.randomBytes(16).toString('hex');
       db.organizer = { salt, hash: hashPassword(b.newPassword, salt) };
       save();
       return sendJson(res, 200, { ok: true });
     }
     if (req.method === 'POST' && p === '/api/settings') {
-      if (!isAuthed(req)) return sendJson(res, 401, { error: 'Login karo pehle.' });
+      if (!isAuthed(req)) return sendJson(res, 401, { error: 'Please login first.' });
       const b = await readBody(req);
       const prevQr = db.settings.qrFile;
       const next = cleanSettings(b.settings || b, db.settings);
@@ -419,7 +419,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'POST' && p === '/api/register') {
       const s = db.settings;
-      if (!s.open) return sendJson(res, 400, { error: 'Registration abhi band hai (closed).' });
+      if (!s.open) return sendJson(res, 400, { error: 'Registration is currently closed.' });
       const b = await readBody(req);
       const name = String(b.name || '').trim();
       const fatherName = String(b.fatherName || '').trim();
@@ -430,50 +430,50 @@ const server = http.createServer(async (req, res) => {
       const gender = ['Male', 'Female', 'Other'].includes(b.gender) ? b.gender : '';
       const category = s.categories.includes(b.category) ? b.category : '';
       const utr = String(b.utr || '').trim();
-      if (!name) return sendJson(res, 400, { error: 'Name dalo.' });
-      if (!fatherName) return sendJson(res, 400, { error: 'Father name dalo.' });
+      if (!name) return sendJson(res, 400, { error: 'Please enter your name.' });
+      if (!fatherName) return sendJson(res, 400, { error: 'Please enter father name.' });
       if (!Number.isInteger(age) || age < 5 || age > 100)
-        return sendJson(res, 400, { error: 'Sahi Age dalo.' });
-      if (!gender) return sendJson(res, 400, { error: 'Gender chuno.' });
-      if (mobile.length !== 10) return sendJson(res, 400, { error: 'Sahi 10-digit Mobile number dalo.' });
-      if (aadhaar.length !== 12) return sendJson(res, 400, { error: 'Aadhaar number 12 digit ka hona chahiye.' });
-      if (!address) return sendJson(res, 400, { error: 'Address dalo.' });
-      if (!category) return sendJson(res, 400, { error: 'Category chuno.' });
-      if (b.fit !== 'Fit') return sendJson(res, 400, { error: 'Sirf Fit runner hi register kar sakta hai.' });
-      if (b.rules !== true) return sendJson(res, 400, { error: '"I will obey all competition rules" par tick karo.' });
-      if (!utr || utr.length < 6) return sendJson(res, 400, { error: 'Payment ka Transaction ID (UTR) dalna compulsory hai.' });
+        return sendJson(res, 400, { error: 'Please enter a correct age.' });
+      if (!gender) return sendJson(res, 400, { error: 'Please select gender.' });
+      if (mobile.length !== 10) return sendJson(res, 400, { error: 'Please enter a correct 10-digit mobile number.' });
+      if (aadhaar.length !== 12) return sendJson(res, 400, { error: 'Aadhaar number must be 12 digits.' });
+      if (!address) return sendJson(res, 400, { error: 'Please enter address.' });
+      if (!category) return sendJson(res, 400, { error: 'Please select category.' });
+      if (b.fit !== 'Fit') return sendJson(res, 400, { error: 'Only Fit runners can register.' });
+      if (b.rules !== true) return sendJson(res, 400, { error: 'Please tick "I will obey all competition rules".' });
+      if (!utr || utr.length < 6) return sendJson(res, 400, { error: 'Payment Transaction ID (UTR) is compulsory.' });
       const pf = b.paymentScreenshot;
       let payBuf = null, payType = '';
       if (pf && pf.dataBase64) {
         payType = String(pf.type || '');
         if (!/^image\/(jpeg|png|webp)$/.test(payType))
-          return sendJson(res, 400, { error: 'Payment screenshot photo (JPG/PNG) hona chahiye.' });
+          return sendJson(res, 400, { error: 'Payment screenshot must be a photo (JPG/PNG).' });
         payBuf = Buffer.from(String(pf.dataBase64), 'base64');
         if (!payBuf.length || payBuf.length > 10 * 1024 * 1024)
-          return sendJson(res, 400, { error: 'Payment screenshot 10 MB se chhota rakho.' });
+          return sendJson(res, 400, { error: 'Payment screenshot must be smaller than 10 MB.' });
       }
       if (!payBuf)
-        return sendJson(res, 400, { error: 'Payment screenshot upload karna compulsory hai.' });
+        return sendJson(res, 400, { error: 'Payment screenshot upload is compulsory.' });
       const rp = b.runnerPhoto;
-      if (!rp || !rp.dataBase64) return sendJson(res, 400, { error: 'Runner ki photo upload karo.' });
+      if (!rp || !rp.dataBase64) return sendJson(res, 400, { error: 'Please upload runner photo.' });
       const photoType = String(rp.type || '');
       if (!/^image\/(jpeg|png|webp)$/.test(photoType))
-        return sendJson(res, 400, { error: 'Runner photo JPG/PNG honi chahiye.' });
+        return sendJson(res, 400, { error: 'Runner photo must be JPG/PNG.' });
       const photoBuf = Buffer.from(String(rp.dataBase64), 'base64');
       if (!photoBuf.length || photoBuf.length > 10 * 1024 * 1024)
-        return sendJson(res, 400, { error: 'Runner photo 10 MB se chhoti rakho.' });
+        return sendJson(res, 400, { error: 'Runner photo must be smaller than 10 MB.' });
       const f = b.aadhaarFile;
-      if (!f || !f.dataBase64) return sendJson(res, 400, { error: 'Aadhaar card ki photo/PDF upload karo.' });
+      if (!f || !f.dataBase64) return sendJson(res, 400, { error: 'Please upload Aadhaar card photo/PDF.' });
       const type = String(f.type || '');
       if (!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(type))
-        return sendJson(res, 400, { error: 'Aadhaar file photo (JPG/PNG) ya PDF honi chahiye.' });
+        return sendJson(res, 400, { error: 'Aadhaar file must be a photo (JPG/PNG) or PDF.' });
       const buf = Buffer.from(String(f.dataBase64), 'base64');
       if (!buf.length || buf.length > 10 * 1024 * 1024)
-        return sendJson(res, 400, { error: 'Aadhaar file 10 MB se chhoti rakho.' });
+        return sendJson(res, 400, { error: 'Aadhaar file must be smaller than 10 MB.' });
       if (utr && db.registrations.some(r => r.utr && r.utr.toLowerCase() === utr.toLowerCase()))
-        return sendJson(res, 400, { error: 'Ye Transaction ID pehle use ho chuka hai.' });
+        return sendJson(res, 400, { error: 'This Transaction ID has already been used.' });
       if (db.registrations.some(r => r.aadhaar === aadhaar))
-        return sendJson(res, 400, { error: 'Is Aadhaar se registration pehle ho chuka hai.' });
+        return sendJson(res, 400, { error: 'Registration with this Aadhaar has already been done.' });
 
       const id = 'RC-' + String(db.nextNumber++).padStart(4, '0');
       const ext = type === 'application/pdf' ? 'pdf' : type.split('/')[1].replace('jpeg', 'jpg');
@@ -503,66 +503,66 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && p === '/api/slip') {
       const r = db.registrations.find(x => x.id === url.searchParams.get('id'));
       if (!r || r.mobile !== String(url.searchParams.get('phone') || '').replace(/\D/g, '').slice(-10))
-        return sendJson(res, 404, { error: 'Registration nahi mila. ID aur mobile check karo.' });
+        return sendJson(res, 404, { error: 'Registration not found. Please check ID and mobile.' });
       return sendJson(res, 200, { slip: slipData(r), slipUrl: `/slip/${r.id}?phone=${r.mobile}` });
     }
     const slipMatch = p.match(/^\/slip\/(RC-\d+)$/);
     if (req.method === 'GET' && slipMatch) {
       const r = db.registrations.find(x => x.id === slipMatch[1]);
       if (!r || r.mobile !== String(url.searchParams.get('phone') || '').replace(/\D/g, '').slice(-10))
-        return send(res, 404, '<h2>Slip nahi mili. Registration ID aur mobile check karo.</h2><a href="/">Home</a>', 'text/html; charset=utf-8');
+        return send(res, 404, '<h2>Slip not found. Please check registration ID and mobile.</h2><a href="/">Home</a>', 'text/html; charset=utf-8');
       return send(res, 200, slipHtml(r), 'text/html; charset=utf-8');
     }
 
     // ---- Organizer only ----
     const formMatch = p.match(/^\/form\/(RC-\d+)$/);
     if (req.method === 'GET' && formMatch) {
-      if (!isAuthed(req)) return send(res, 401, '<h2>Organizer login karo pehle.</h2><a href="/">Home</a>', 'text/html; charset=utf-8');
+      if (!isAuthed(req)) return send(res, 401, '<h2>Please login as organizer first.</h2><a href="/">Home</a>', 'text/html; charset=utf-8');
       const r = db.registrations.find(x => x.id === formMatch[1]);
-      if (!r) return send(res, 404, '<h2>Registration nahi mila.</h2>', 'text/html; charset=utf-8');
+      if (!r) return send(res, 404, '<h2>Registration not found.</h2>', 'text/html; charset=utf-8');
       return send(res, 200, slipHtml(r, { full: true }), 'text/html; charset=utf-8');
     }
     if (req.method === 'GET' && p === '/forms/all') {
-      if (!isAuthed(req)) return send(res, 401, '<h2>Organizer login karo pehle.</h2><a href="/">Home</a>', 'text/html; charset=utf-8');
+      if (!isAuthed(req)) return send(res, 401, '<h2>Please login as organizer first.</h2><a href="/">Home</a>', 'text/html; charset=utf-8');
       const pages = db.registrations.map(r =>
         slipHtml(r, { full: true }).replace(/<div class="btns">[\s\S]*?<\/div>/, '')
       ).join('<div style="page-break-after:always"></div>');
-      return send(res, 200, pages || '<h2>Koi registration nahi hai.</h2>', 'text/html; charset=utf-8');
+      return send(res, 200, pages || '<h2>No registrations yet.</h2>', 'text/html; charset=utf-8');
     }
     if (req.method === 'GET' && p === '/api/registrations') {
-      if (!isAuthed(req)) return sendJson(res, 401, { error: 'Login karo pehle.' });
+      if (!isAuthed(req)) return sendJson(res, 401, { error: 'Please login first.' });
       return sendJson(res, 200, { registrations: db.registrations, settings: publicSettings() });
     }
     if (req.method === 'GET' && p === '/api/runner-photo') {
       const r = db.registrations.find(x => x.id === url.searchParams.get('id'));
       const phoneOk = r && r.mobile === String(url.searchParams.get('phone') || '').replace(/\D/g, '').slice(-10);
-      if (!isAuthed(req) && !phoneOk) return sendJson(res, 401, { error: 'Login karo pehle.' });
-      if (!r || !r.runnerPhoto) return sendJson(res, 404, { error: 'Photo nahi mili.' });
+      if (!isAuthed(req) && !phoneOk) return sendJson(res, 401, { error: 'Please login first.' });
+      if (!r || !r.runnerPhoto) return sendJson(res, 404, { error: 'Photo not found.' });
       const fp = path.join(UPLOAD_DIR, path.basename(r.runnerPhoto.fileName));
-      if (!fs.existsSync(fp)) return sendJson(res, 404, { error: 'Photo nahi mili.' });
+      if (!fs.existsSync(fp)) return sendJson(res, 404, { error: 'Photo not found.' });
       res.setHeader('Content-Disposition', `inline; filename="${r.runnerPhoto.fileName}"`);
       return send(res, 200, fs.readFileSync(fp), r.runnerPhoto.type);
     }
     if (req.method === 'GET' && p === '/api/aadhaar-file') {
-      if (!isAuthed(req)) return sendJson(res, 401, { error: 'Login karo pehle.' });
+      if (!isAuthed(req)) return sendJson(res, 401, { error: 'Please login first.' });
       const r = db.registrations.find(x => x.id === url.searchParams.get('id'));
-      if (!r || !r.aadhaarFile) return sendJson(res, 404, { error: 'File nahi mili.' });
+      if (!r || !r.aadhaarFile) return sendJson(res, 404, { error: 'File not found.' });
       const fp = path.join(UPLOAD_DIR, path.basename(r.aadhaarFile.fileName));
-      if (!fs.existsSync(fp)) return sendJson(res, 404, { error: 'File nahi mili.' });
+      if (!fs.existsSync(fp)) return sendJson(res, 404, { error: 'File not found.' });
       res.setHeader('Content-Disposition', `inline; filename="${r.aadhaarFile.fileName}"`);
       return send(res, 200, fs.readFileSync(fp), r.aadhaarFile.type);
     }
     if (req.method === 'GET' && p === '/api/payment-file') {
-      if (!isAuthed(req)) return sendJson(res, 401, { error: 'Login karo pehle.' });
+      if (!isAuthed(req)) return sendJson(res, 401, { error: 'Please login first.' });
       const r = db.registrations.find(x => x.id === url.searchParams.get('id'));
-      if (!r || !r.paymentScreenshot) return sendJson(res, 404, { error: 'Screenshot nahi mila.' });
+      if (!r || !r.paymentScreenshot) return sendJson(res, 404, { error: 'Screenshot not found.' });
       const fp = path.join(UPLOAD_DIR, path.basename(r.paymentScreenshot.fileName));
-      if (!fs.existsSync(fp)) return sendJson(res, 404, { error: 'Screenshot nahi mila.' });
+      if (!fs.existsSync(fp)) return sendJson(res, 404, { error: 'Screenshot not found.' });
       res.setHeader('Content-Disposition', `inline; filename="${r.paymentScreenshot.fileName}"`);
       return send(res, 200, fs.readFileSync(fp), r.paymentScreenshot.type);
     }
     if (req.method === 'GET' && p === '/api/csv') {
-      if (!isAuthed(req)) return sendJson(res, 401, { error: 'Login karo pehle.' });
+      if (!isAuthed(req)) return sendJson(res, 401, { error: 'Please login first.' });
       const { head, rows } = registrationRows();
       const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
       const lines = [head.map(q).join(',')].concat(rows.map(row => row.map(q).join(',')));
@@ -570,27 +570,27 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, '﻿' + lines.join('\r\n'), 'text/csv; charset=utf-8');
     }
     if (req.method === 'GET' && p === '/api/excel') {
-      if (!isAuthed(req)) return sendJson(res, 401, { error: 'Login karo pehle.' });
+      if (!isAuthed(req)) return sendJson(res, 401, { error: 'Please login first.' });
       const { head, rows } = registrationRows();
       res.setHeader('Content-Disposition', 'attachment; filename="registrations.xlsx"');
       return send(res, 200, buildXlsx(head, rows),
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     }
     if (req.method === 'POST' && p === '/api/verify') {
-      if (!isAuthed(req)) return sendJson(res, 401, { error: 'Login karo pehle.' });
+      if (!isAuthed(req)) return sendJson(res, 401, { error: 'Please login first.' });
       const b = await readBody(req);
       const r = db.registrations.find(x => x.id === b.id);
-      if (!r) return sendJson(res, 404, { error: 'Registration nahi mila.' });
+      if (!r) return sendJson(res, 404, { error: 'Registration not found.' });
       if (!['verified', 'rejected', 'pending'].includes(b.status))
-        return sendJson(res, 400, { error: 'Galat status.' });
+        return sendJson(res, 400, { error: 'Invalid status.' });
       r.status = b.status; save();
       return sendJson(res, 200, { ok: true, id: r.id, status: r.status });
     }
     if (req.method === 'POST' && p === '/api/delete') {
-      if (!isAuthed(req)) return sendJson(res, 401, { error: 'Login karo pehle.' });
+      if (!isAuthed(req)) return sendJson(res, 401, { error: 'Please login first.' });
       const b = await readBody(req);
       const i = db.registrations.findIndex(x => x.id === b.id);
-      if (i < 0) return sendJson(res, 404, { error: 'Registration nahi mila.' });
+      if (i < 0) return sendJson(res, 404, { error: 'Registration not found.' });
       const [r] = db.registrations.splice(i, 1);
       if (r.aadhaarFile) {
         try { fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(r.aadhaarFile.fileName))); } catch {}
