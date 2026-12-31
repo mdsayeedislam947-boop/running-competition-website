@@ -158,10 +158,10 @@ function buildXlsx(head, rows) {
 }
 function registrationRows() {
   const head = ['Bib', 'Name', 'Father Name', 'Age', 'Gender', 'Mobile', 'Aadhaar',
-    'Address', 'Category', 'Fit', 'Rules', 'Fee', 'UTR', 'Payment Screenshot', 'Status', 'Date'];
+    'Address', 'Category', 'Fit', 'Rules', 'Fee', 'UTR', 'Payment Screenshot', 'Photo', 'Status', 'Date'];
   const rows = db.registrations.map(r =>
     [r.id, r.name, r.fatherName, r.age, r.gender, r.mobile, r.aadhaar, r.address,
-     r.category, r.fit, 'Yes', r.fee, r.utr, r.paymentScreenshot ? 'Yes' : 'No', r.status, r.createdAt]);
+     r.category, r.fit, 'Yes', r.fee, r.utr, r.paymentScreenshot ? 'Yes' : 'No', r.runnerPhoto ? 'Yes' : 'No', r.status, r.createdAt]);
   return { head, rows };
 }
 
@@ -240,6 +240,8 @@ function slipHtml(r, opts = {}) {
     ? `<p><b>Aadhaar Card:</b><br><img src="/api/aadhaar-file?id=${r.id}" style="max-width:100%;border:1px solid #ccc"></p>`
     : opts.full && r.aadhaarFile
       ? `<p><b>Aadhaar File:</b> <a href="/api/aadhaar-file?id=${r.id}">Open / Download</a></p>` : '';
+  const photoImg = r.runnerPhoto
+    ? `<p style="text-align:center"><img src="/api/runner-photo?id=${r.id}&phone=${esc(r.mobile)}" alt="Runner Photo" style="width:150px;height:180px;object-fit:cover;border:2px solid #111;border-radius:8px"></p>` : '';
   const payImg = opts.full && r.paymentScreenshot
     ? `<p><b>Payment Screenshot:</b><br><img src="/api/payment-file?id=${r.id}" style="max-width:100%;border:1px solid #ccc"></p>` : '';
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
@@ -270,6 +272,7 @@ a.btn.blue{background:#1d4ed8} button.grey{background:#374151}
 <p class="sub">${esc(s.date)}${s.date && s.venue ? ' • ' : ''}${esc(s.venue)}</p>
 <p class="sub">${opts.full ? 'Registration Form' : 'Registration Slip'}</p>
 <div class="bib">${esc(r.id)}</div>
+${photoImg}
 <div class="status">${esc(statusText)}</div>
 <table>${rows}</table>
 ${aadhaarImg}
@@ -294,32 +297,46 @@ var LINES=${JSON.stringify([
     'Address: ' + r.address, 'Category: ' + r.category, 'Fit: ' + r.fit,
     'Fee: Rs.' + r.fee, 'UTR: ' + r.utr, 'Rules: Obey all rules OK',
   ])};
-function makeCanvas(){
-  var c=document.createElement('canvas');c.width=900;c.height=120+LINES.length*52;
+var PHOTO_URL=${JSON.stringify(r.runnerPhoto ? `/api/runner-photo?id=${r.id}&phone=${r.mobile}` : '')};
+function makeCanvas(cb){
+  var c=document.createElement('canvas');c.width=900;
+  var photoH=PHOTO_URL?300:0;
+  c.height=120+photoH+LINES.length*52;
   var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
   x.strokeStyle='#111';x.lineWidth=6;x.strokeRect(8,8,c.width-16,c.height-16);
   x.fillStyle='#111';x.textAlign='center';
   LINES.forEach(function(t,i){
     x.font=(i<4?'bold ':'')+(i===2?40:30)+'px Arial';
-    x.fillText(t,c.width/2,80+i*52,c.width-60);
+    x.fillText(t,c.width/2,80+(i<4?0:photoH)+i*52,c.width-60);
   });
-  return c;
+  if(!PHOTO_URL) return cb(c);
+  var img=new Image();
+  img.onload=function(){
+    var w=240,h=280,dx=(c.width-w)/2,dy=250;
+    var scale=Math.max(w/img.width,h/img.height);
+    var sw=w/scale,sh=h/scale,sx=(img.width-sw)/2,sy=(img.height-sh)/2;
+    x.drawImage(img,sx,sy,sw,sh,dx,dy,w,h);
+    x.strokeRect(dx,dy,w,h);
+    cb(c);
+  };
+  img.onerror=function(){cb(c);};
+  img.src=PHOTO_URL;
 }
 function downloadPng(){
-  makeCanvas().toBlob(function(b){
+  makeCanvas(function(c){c.toBlob(function(b){
     var a=document.createElement('a');
     a.href=URL.createObjectURL(b);a.download='${esc(r.id)}-${opts.full ? 'form' : 'slip'}.png';
     document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
-  },'image/png');
+  },'image/png');});
 }
 function sharePng(){
-  makeCanvas().toBlob(function(b){
+  makeCanvas(function(c){c.toBlob(function(b){
     var f=new File([b],'${esc(r.id)}-${opts.full ? 'form' : 'slip'}.png',{type:'image/png'});
     if(navigator.canShare&&navigator.canShare({files:[f]})){
       navigator.share({files:[f],title:'${esc(r.id)}'}).catch(function(){});
     }else{downloadPng();}
-  },'image/png');
+  },'image/png');});
 }
 </script></body></html>`;
 }
@@ -437,6 +454,14 @@ const server = http.createServer(async (req, res) => {
       }
       if (!payBuf)
         return sendJson(res, 400, { error: 'Payment screenshot upload karna compulsory hai.' });
+      const rp = b.runnerPhoto;
+      if (!rp || !rp.dataBase64) return sendJson(res, 400, { error: 'Runner ki photo upload karo.' });
+      const photoType = String(rp.type || '');
+      if (!/^image\/(jpeg|png|webp)$/.test(photoType))
+        return sendJson(res, 400, { error: 'Runner photo JPG/PNG honi chahiye.' });
+      const photoBuf = Buffer.from(String(rp.dataBase64), 'base64');
+      if (!photoBuf.length || photoBuf.length > 10 * 1024 * 1024)
+        return sendJson(res, 400, { error: 'Runner photo 10 MB se chhoti rakho.' });
       const f = b.aadhaarFile;
       if (!f || !f.dataBase64) return sendJson(res, 400, { error: 'Aadhaar card ki photo/PDF upload karo.' });
       const type = String(f.type || '');
@@ -461,11 +486,14 @@ const server = http.createServer(async (req, res) => {
         fs.writeFileSync(path.join(UPLOAD_DIR, pName), payBuf);
         paymentScreenshot = { fileName: pName, type: payType };
       }
+      const photoName = id + '-photo.' + photoType.split('/')[1].replace('jpeg', 'jpg');
+      fs.writeFileSync(path.join(UPLOAD_DIR, photoName), photoBuf);
       const reg = {
         id, name, fatherName, age, gender, mobile, aadhaar, address, category,
         fit: 'Fit', rules: true, fee: s.fee, utr, status: 'pending',
         aadhaarFile: { fileName, type, originalName: String(f.name || fileName).slice(0, 100) },
         paymentScreenshot,
+        runnerPhoto: { fileName: photoName, type: photoType },
         createdAt: new Date().toISOString(),
       };
       db.registrations.push(reg); save();
@@ -504,6 +532,16 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && p === '/api/registrations') {
       if (!isAuthed(req)) return sendJson(res, 401, { error: 'Login karo pehle.' });
       return sendJson(res, 200, { registrations: db.registrations, settings: publicSettings() });
+    }
+    if (req.method === 'GET' && p === '/api/runner-photo') {
+      const r = db.registrations.find(x => x.id === url.searchParams.get('id'));
+      const phoneOk = r && r.mobile === String(url.searchParams.get('phone') || '').replace(/\D/g, '').slice(-10);
+      if (!isAuthed(req) && !phoneOk) return sendJson(res, 401, { error: 'Login karo pehle.' });
+      if (!r || !r.runnerPhoto) return sendJson(res, 404, { error: 'Photo nahi mili.' });
+      const fp = path.join(UPLOAD_DIR, path.basename(r.runnerPhoto.fileName));
+      if (!fs.existsSync(fp)) return sendJson(res, 404, { error: 'Photo nahi mili.' });
+      res.setHeader('Content-Disposition', `inline; filename="${r.runnerPhoto.fileName}"`);
+      return send(res, 200, fs.readFileSync(fp), r.runnerPhoto.type);
     }
     if (req.method === 'GET' && p === '/api/aadhaar-file') {
       if (!isAuthed(req)) return sendJson(res, 401, { error: 'Login karo pehle.' });
@@ -559,6 +597,9 @@ const server = http.createServer(async (req, res) => {
       }
       if (r.paymentScreenshot) {
         try { fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(r.paymentScreenshot.fileName))); } catch {}
+      }
+      if (r.runnerPhoto) {
+        try { fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(r.runnerPhoto.fileName))); } catch {}
       }
       save();
       return sendJson(res, 200, { ok: true });

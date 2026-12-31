@@ -76,6 +76,8 @@ a.big.blue{background:#1d4ed8}button.big.grey{background:#374151}button.big.red{
       <label>Mobile Number *</label><input id="f-mobile" type="tel" maxlength="13" inputmode="numeric" placeholder="10 digit">
       <label>Aadhaar Number *</label><input id="f-aadhaar" maxlength="14" inputmode="numeric" placeholder="12 digit">
       <label>Aadhaar Card Photo / PDF *</label><input id="f-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
+      <label>Runner Photo Upload *</label><input id="f-photo" type="file" accept="image/jpeg,image/png,image/webp">
+      <img id="photoPreview" alt="Runner photo preview" style="display:none;margin:8px auto;border:2px solid #111;border-radius:8px;max-width:180px;width:100%">
       <label>Address *</label><textarea id="f-address" rows="2"></textarea>
       <label>Race Category *</label><select id="f-category"></select>
       <label>Fit / Unfit *</label>
@@ -282,7 +284,7 @@ function formValues(){
     aadhaar:$('f-aadhaar').value.replace(/\D/g,''),
     address:$('f-address').value.trim(), category:$('f-category').value,
     fit:fit?fit.value:'', rules:$('f-rules').checked,
-    file:$('f-file').files[0]
+    file:$('f-file').files[0], photo:$('f-photo').files[0]
   };
 }
 function validateForm(v){
@@ -294,6 +296,8 @@ function validateForm(v){
   if(v.aadhaar.length!==12) return 'Aadhaar number 12 digit ka hona chahiye.';
   if(!v.file) return 'Aadhaar card ki photo/PDF upload karo.';
   if(v.file.size>10*1024*1024) return 'Aadhaar file 10 MB se chhoti rakho.';
+  if(!v.photo) return 'Runner ki photo upload karo.';
+  if(v.photo.size>10*1024*1024) return 'Runner photo 10 MB se chhoti rakho.';
   if(!v.address) return 'Address dalo.';
   if(!v.category) return 'Category chuno.';
   if(v.fit!=='Fit') return 'Sirf Fit runner hi register kar sakta hai.';
@@ -307,6 +311,11 @@ function upiParams(){
     +'&am='+encodeURIComponent(s.fee)+'&cu=INR'
     +'&tn='+encodeURIComponent('Entry Fee');
 }
+document.addEventListener('change',function(e){
+  if(e.target&&e.target.id==='f-photo'&&e.target.files[0]){
+    var img=$('photoPreview'); img.src=URL.createObjectURL(e.target.files[0]); img.style.display='block';
+  }
+});
 function toPayment(){
   var v=formValues(), err=validateForm(v);
   showErr('formErr',err); if(err) return;
@@ -364,11 +373,11 @@ function submitRegistration(){
   if(!err&&shot.size>10*1024*1024) err='Payment screenshot 10 MB se chhota rakho.';
   showErr('payErr',err); if(err) return;
   var btn=$('submitBtn'); btn.disabled=true; btn.textContent='Bhej raha hai...';
-  Promise.all([readFileBase64(v.file),readFileBase64(shot)]).then(function(files){
+  Promise.all([readFileBase64(v.file),readFileBase64(shot),readFileBase64(v.photo)]).then(function(files){
     return api('POST','/api/register',{
       name:v.name,age:v.age,gender:v.gender,fatherName:v.fatherName,mobile:v.mobile,
       aadhaar:v.aadhaar,address:v.address,category:v.category,fit:v.fit,rules:v.rules,
-      utr:utr,aadhaarFile:files[0],paymentScreenshot:files[1]
+      utr:utr,aadhaarFile:files[0],paymentScreenshot:files[1],runnerPhoto:files[2]
     });
   }).then(function(j){
     $('payCard').classList.add('hidden');
@@ -471,6 +480,7 @@ function loadRegistrations(){
       +'<button style="background:#15803d" onclick="setStatus(\''+r.id+'\',\'verified\')">✓ Verify</button>'
       +'<button style="background:#b91c1c" onclick="setStatus(\''+r.id+'\',\'rejected\')">Reject</button>'
       +'<a style="background:#1d4ed8" href="/form/'+r.id+'" target="_blank">⬇ Form</a>'
+      +(r.runnerPhoto?'<a style="background:#7c3aed" href="/api/runner-photo?id='+r.id+'" target="_blank">Runner Photo</a>':'')
       +'<a style="background:#374151" href="/api/aadhaar-file?id='+r.id+'" target="_blank">Aadhaar File</a>'
       +(r.paymentScreenshot?'<a style="background:#b45309" href="/api/payment-file?id='+r.id+'" target="_blank">Payment Screenshot</a>':'')
       +'<button style="background:#111827" onclick="deleteReg(\''+r.id+'\')">Delete</button>'
