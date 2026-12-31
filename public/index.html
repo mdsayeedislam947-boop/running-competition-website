@@ -7,9 +7,29 @@
 <style>
 *{box-sizing:border-box}
 body{font-family:system-ui,Arial,sans-serif;margin:0;background:#f0fdf4;color:#111}
-header{background:#15803d;color:#fff;padding:20px 16px;text-align:center}
-header h1{margin:0;font-size:24px}
+header{background:linear-gradient(120deg,#14532d,#15803d,#16a34a,#15803d);background-size:300% 300%;
+ animation:headerGlow 6s ease infinite;color:#fff;padding:20px 16px 0;text-align:center;overflow:hidden}
+@keyframes headerGlow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+header h1{margin:0;font-size:24px;animation:titleIn .8s ease both}
+@keyframes titleIn{from{opacity:0;transform:translateY(-14px) scale(.96)}to{opacity:1;transform:none}}
 header p{margin:6px 0 0;opacity:.95}
+.sportAnim{position:relative;height:74px;margin:10px -16px 0;overflow:hidden}
+.sportAnim .track{position:absolute;left:0;right:0;bottom:0;height:34px;
+ background:repeating-linear-gradient(90deg,#b45309 0 46px,#92400e 46px 48px);
+ border-top:3px solid #fff;animation:trackMove 1.2s linear infinite}
+@keyframes trackMove{from{background-position:0 0}to{background-position:-48px 0}}
+.sportAnim .lane{position:absolute;left:0;right:0;height:2px;background:rgba(255,255,255,.85)}
+.sportAnim .runner{position:absolute;bottom:16px;font-size:34px;animation:runAcross 5s linear infinite;will-change:transform}
+.sportAnim .runner.r2{bottom:2px;font-size:28px;animation-duration:7s;animation-delay:-3s}
+.sportAnim .runner.r3{bottom:30px;font-size:24px;animation-duration:9s;animation-delay:-5s}
+@keyframes runAcross{from{transform:translateX(-60px) scaleX(-1)}to{transform:translateX(105vw) scaleX(-1)}}
+.sportAnim .trophy{position:absolute;right:14px;bottom:34px;font-size:30px;animation:trophyBounce 1.4s ease-in-out infinite}
+@keyframes trophyBounce{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-10px) rotate(6deg)}}
+.sportAnim .medal{position:absolute;left:14px;bottom:36px;font-size:26px;animation:medalSwing 2s ease-in-out infinite;transform-origin:top center}
+@keyframes medalSwing{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(14deg)}}
+.sportAnim .flag{position:absolute;right:56px;bottom:36px;font-size:24px;animation:flagWave 1s ease-in-out infinite}
+@keyframes flagWave{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+@media (prefers-reduced-motion:reduce){.sportAnim .runner,.sportAnim .trophy,.sportAnim .medal,.sportAnim .flag,header{animation:none}}
 .wrap{max-width:640px;margin:0 auto;padding:16px}
 .tabs{display:flex;gap:8px;margin-bottom:16px}
 .tabs button{flex:1;padding:13px 4px;border:2px solid #15803d;background:#fff;color:#15803d;
@@ -52,6 +72,16 @@ a.big.blue{background:#1d4ed8}button.big.grey{background:#374151}button.big.red{
   <h1 id="compName">Running Competition</h1>
   <p id="compMeta"></p>
   <p id="compFee"></p>
+  <div class="sportAnim" aria-hidden="true">
+    <span class="medal">🏅</span>
+    <span class="flag">🏁</span>
+    <span class="trophy">🏆</span>
+    <div class="track"></div>
+    <div class="lane" style="bottom:17px"></div>
+    <span class="runner r3">🏃</span>
+    <span class="runner">🏃‍♂️</span>
+    <span class="runner r2">🏃‍♀️</span>
+  </div>
 </header>
 <div class="wrap">
   <div class="tabs">
