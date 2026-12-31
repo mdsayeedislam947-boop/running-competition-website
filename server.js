@@ -157,7 +157,7 @@ function buildXlsx(head, rows) {
   ]);
 }
 function registrationRows() {
-  const head = ['Bib', 'Name', 'Father Name', 'Age', 'Gender', 'Mobile', 'Aadhaar',
+  const head = ['Application Number', 'Name', 'Father Name', 'Age', 'Gender', 'Mobile', 'Aadhaar',
     'Address', 'Category', 'Fit', 'Rules', 'Fee', 'UTR', 'Payment Screenshot', 'Photo', 'Status', 'Date'];
   const rows = db.registrations.map(r =>
     [r.id, r.name, r.fatherName, r.age, r.gender, r.mobile, r.aadhaar, r.address,
@@ -228,7 +228,7 @@ function slipHtml(r, opts = {}) {
   const statusColor = r.status === 'verified' ? '#15803d'
     : r.status === 'rejected' ? '#b91c1c' : '#b45309';
   const rows = [
-    ['Bib / Registration No.', r.id], ['Name', r.name], ['Father Name', r.fatherName],
+    ['Application Number', r.id], ['Name', r.name], ['Father Name', r.fatherName],
     ['Age / Gender', `${r.age} / ${r.gender}`], ['Mobile', r.mobile],
     ['Aadhaar', opts.full ? r.aadhaar : maskAadhaar(r.aadhaar)],
     ['Address', r.address], ['Category', r.category], ['Fit/Unfit', r.fit],
