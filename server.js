@@ -81,6 +81,90 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const maskAadhaar = a => 'XXXX XXXX ' + String(a).slice(-4);
 
+// Minimal .xlsx writer (zero dependencies): stored-zip of OOXML parts.
+const CRC_TABLE = (() => {
+  const t = [];
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(buf) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function zipStore(files) {
+  const parts = []; const central = []; let offset = 0;
+  for (const [name, content] of files) {
+    const nameBuf = Buffer.from(name);
+    const data = Buffer.from(content);
+    const crc = crc32(data);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034B50, 0); local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0x0800, 6); // UTF-8 names
+    local.writeUInt16LE(0, 8); // stored
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(data.length, 18); local.writeUInt32LE(data.length, 22);
+    local.writeUInt16LE(nameBuf.length, 26);
+    parts.push(local, nameBuf, data);
+    const cen = Buffer.alloc(46);
+    cen.writeUInt32LE(0x02014B50, 0); cen.writeUInt16LE(20, 4); cen.writeUInt16LE(20, 6);
+    cen.writeUInt16LE(0x0800, 8); cen.writeUInt16LE(0, 10);
+    cen.writeUInt32LE(crc, 16);
+    cen.writeUInt32LE(data.length, 20); cen.writeUInt32LE(data.length, 24);
+    cen.writeUInt16LE(nameBuf.length, 28);
+    cen.writeUInt32LE(offset, 42);
+    central.push(cen, nameBuf);
+    offset += local.length + nameBuf.length + data.length;
+  }
+  const centralBuf = Buffer.concat(central);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054B50, 0);
+  end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10);
+  end.writeUInt32LE(centralBuf.length, 12); end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...parts, centralBuf, end]);
+}
+function buildXlsx(head, rows) {
+  const colName = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - 1 - m) / 26; } return s; };
+  const cell = (v, r, c, header) => {
+    const ref = colName(c) + r;
+    const style = header ? ' s="1"' : '';
+    if (typeof v === 'number' && Number.isFinite(v)) return `<c r="${ref}"${style}><v>${v}</v></c>`;
+    return `<c r="${ref}" t="inlineStr"${style}><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
+  };
+  const widths = [12, 22, 22, 8, 10, 16, 16, 34, 14, 10, 10, 10, 22, 18, 14, 22];
+  const cols = head.map((_, i) => `<col min="${i + 1}" max="${i + 1}" width="${widths[i] || 16}" customWidth="1"/>`).join('');
+  const sheetRows = [head].concat(rows).map((row, ri) =>
+    `<row r="${ri + 1}">${row.map((v, ci) => cell(v, ri + 1, ci, ri === 0)).join('')}</row>`).join('');
+  const lastRef = colName(head.length - 1) + (rows.length + 1);
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${sheetRows}</sheetData><autoFilter ref="A1:${lastRef}"/></worksheet>`;
+  return zipStore([
+    ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Registrations" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>`],
+    ['xl/worksheets/sheet1.xml', sheet],
+  ]);
+}
+function registrationRows() {
+  const head = ['Bib', 'Name', 'Father Name', 'Age', 'Gender', 'Mobile', 'Aadhaar',
+    'Address', 'Category', 'Fit', 'Rules', 'Fee', 'UTR', 'Payment Screenshot', 'Status', 'Date'];
+  const rows = db.registrations.map(r =>
+    [r.id, r.name, r.fatherName, r.age, r.gender, r.mobile, r.aadhaar, r.address,
+     r.category, r.fit, 'Yes', r.fee, r.utr, r.paymentScreenshot ? 'Yes' : 'No', r.status, r.createdAt]);
+  return { head, rows };
+}
+
 function publicSettings() {
   const s = db.settings;
   return { ...s, organizerSet: !!db.organizer, hasQr: !!s.qrFile };
@@ -441,14 +525,18 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && p === '/api/csv') {
       if (!isAuthed(req)) return sendJson(res, 401, { error: 'Login karo pehle.' });
-      const head = ['Bib', 'Name', 'Father Name', 'Age', 'Gender', 'Mobile', 'Aadhaar',
-        'Address', 'Category', 'Fit', 'Rules', 'Fee', 'UTR', 'Payment Screenshot', 'Status', 'Date'];
+      const { head, rows } = registrationRows();
       const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-      const lines = [head.map(q).join(',')].concat(db.registrations.map(r =>
-        [r.id, r.name, r.fatherName, r.age, r.gender, r.mobile, r.aadhaar, r.address,
-         r.category, r.fit, 'Yes', r.fee, r.utr, r.paymentScreenshot ? 'Yes' : 'No', r.status, r.createdAt].map(q).join(',')));
+      const lines = [head.map(q).join(',')].concat(rows.map(row => row.map(q).join(',')));
       res.setHeader('Content-Disposition', 'attachment; filename="registrations.csv"');
       return send(res, 200, '﻿' + lines.join('\r\n'), 'text/csv; charset=utf-8');
+    }
+    if (req.method === 'GET' && p === '/api/excel') {
+      if (!isAuthed(req)) return sendJson(res, 401, { error: 'Login karo pehle.' });
+      const { head, rows } = registrationRows();
+      res.setHeader('Content-Disposition', 'attachment; filename="registrations.xlsx"');
+      return send(res, 200, buildXlsx(head, rows),
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     }
     if (req.method === 'POST' && p === '/api/verify') {
       if (!isAuthed(req)) return sendJson(res, 401, { error: 'Login karo pehle.' });
