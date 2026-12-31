@@ -1,0 +1,1 @@
+{"description":"Running competition registration with UPI QR payment and auto-generated slip","engines":{"node":">=18"},"main":"server.js","name":"running-competition-website","scripts":{"start":"node server.js"},"version":"1.0.0"}
