@@ -278,6 +278,7 @@ ${photoImg}
 ${aadhaarImg}
 ${payImg}
 <div class="sig"><span>Runner Sign: ______</span><span>Organizer Sign: ______</span></div>
+<p style="text-align:center;color:#6b7280;font-size:13px;margin:18px 0 0">Made By <b>Sayeed Studio</b></p>
 </div>
 <div class="btns">
 <button onclick="downloadPng()">⬇ Download ${opts.full ? 'Form' : 'Slip'} (PNG)</button>
