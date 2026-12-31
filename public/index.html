@@ -65,6 +65,48 @@ a.big.blue{background:#1d4ed8}button.big.grey{background:#374151}button.big.red{
  border:0;color:#fff;font-weight:700;font-size:14px;text-decoration:none;cursor:pointer}
 .small{font-size:14px;color:#4b5563}
 .hidden{display:none}
+
+/* Modern design */
+:root{--green:#16a34a;--dark:#052e16;--ink:#0f172a;--muted:#64748b}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+ background:linear-gradient(180deg,#052e16 0,#14532d 180px,#ecfdf5 340px,#f8fafc 100%);color:var(--ink);min-height:100vh}
+header{background:transparent;padding:30px 16px 0}
+header h1{font-size:30px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;
+ text-shadow:0 3px 14px rgba(0,0,0,.45)}
+header p{font-size:15px;font-weight:600}
+#compFee{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);
+ padding:5px 16px;border-radius:99px;backdrop-filter:blur(6px)}
+.wrap{max-width:620px;padding:18px 14px 30px}
+.tabs{background:rgba(255,255,255,.85);backdrop-filter:blur(10px);padding:6px;border-radius:99px;
+ box-shadow:0 10px 30px rgba(5,46,22,.25);gap:6px;position:sticky;top:10px;z-index:5}
+.tabs button{border:0;background:transparent;color:#166534;border-radius:99px;padding:12px 4px;
+ font-size:15px;transition:all .25s}
+.tabs button.on{background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;
+ box-shadow:0 6px 16px rgba(22,163,74,.45)}
+.card{background:rgba(255,255,255,.94);border:1px solid rgba(255,255,255,.7);border-radius:22px;
+ padding:22px 20px;box-shadow:0 18px 40px rgba(5,46,22,.16);animation:cardIn .5s ease both}
+@keyframes cardIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.card h2{margin:2px 0 6px;font-size:21px;font-weight:800}
+label{font-size:14px;color:#334155;margin:16px 0 6px}
+input,select,textarea{border:1.5px solid #e2e8f0;border-radius:14px;padding:13px 14px;background:#f8fafc;
+ transition:border-color .2s,box-shadow .2s,background .2s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green);background:#fff;
+ box-shadow:0 0 0 4px rgba(22,163,74,.16)}
+button.big,a.big{background:linear-gradient(135deg,#22c55e,#15803d);border-radius:16px;padding:16px;
+ box-shadow:0 10px 22px rgba(22,163,74,.38);transition:transform .15s,box-shadow .15s}
+button.big:active,a.big:active{transform:scale(.98)}
+a.big.blue{background:linear-gradient(135deg,#3b82f6,#1d4ed8);box-shadow:0 10px 22px rgba(59,130,246,.35)}
+button.big.grey{background:linear-gradient(135deg,#475569,#1e293b);box-shadow:0 10px 22px rgba(30,41,59,.3)}
+button.big.red{background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:0 10px 22px rgba(239,68,68,.3)}
+.paybtns a{border-radius:16px;padding:15px;box-shadow:0 8px 18px rgba(0,0,0,.18);transition:transform .15s}
+.paybtns a:active{transform:scale(.98)}
+.radio label{border:1.5px solid #e2e8f0;border-radius:14px;background:#f8fafc}
+.check{background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:14px;padding:13px}
+.err,.ok,.warn{border-radius:14px}
+.reg{border:1.5px solid #e2e8f0;border-radius:16px;background:#f8fafc}
+.badge{padding:3px 12px}
+.small{color:var(--muted)}
+#qrImg,#photoPreview{border-radius:16px!important;box-shadow:0 10px 24px rgba(0,0,0,.16)}
 </style>
 </head>
 <body>
