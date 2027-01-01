@@ -317,7 +317,7 @@ ${payImg}
 <button class="grey" onclick="window.print()">Print / Save PDF</button>
 <a class="btn blue" href="/">Home</a>
 </div>
-<p class="hint">If download does not work: long-press the slip image → "Download image" / "Save to Photos".<br>
+<p class="hint"><b>After final approval, please download your slip one more time.</b></p><p class="hint">If download does not work: long-press the slip image → "Download image" / "Save to Photos".<br>
 If opened inside WhatsApp, first tap ⋮ → Open in Chrome.</p>
 </div>
 <script>
