@@ -28,6 +28,11 @@ function defaultData() {
 let db;
 try { db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); }
 catch { db = defaultData(); }
+// Venue rename requested by organizer (2027-01-01)
+if (db.settings && db.settings.venue === 'Sajurmore More') {
+  db.settings.venue = 'Chhabghati Five Star More';
+  try { const tmp = DATA_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(db, null, 2)); fs.renameSync(tmp, DATA_FILE); } catch {}
+}
 function save() {
   const tmp = DATA_FILE + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
