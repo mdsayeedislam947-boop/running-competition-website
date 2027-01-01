@@ -202,6 +202,18 @@ button.big,a.big{border-radius:18px;font-size:17px;letter-spacing:.2px}
 footer,.footer{text-align:center;color:#64748b;padding:18px;font-weight:600}
 ::selection{background:#bbf7d0}
 html{scroll-behavior:smooth}
+
+/* Performance: light animation */
+body::before,body::after{display:none}
+button.big::after,a.big::after{display:none}
+.tabs{backdrop-filter:none}
+#compFee{backdrop-filter:none}
+.sportAnim .speed{display:none}
+header h1{animation:titleIn .6s ease both}
+#countdown{animation:none}
+.card{animation:cardIn .35s ease both}
+.paybtns a{animation:none}
+.sportAnim .hills{animation:none}
 </style>
 </head>
 <body>
