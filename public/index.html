@@ -255,6 +255,7 @@ button.big.red{background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:0 1
           <label>Settings Password</label><input id="s-pass" type="password">
           <div class="err hidden" id="settingsLoginErr"></div>
           <button class="big" onclick="doSettingsLogin()">Open Settings Portal</button>
+          <button class="big grey" onclick="resetSettingsPassword()">Forgot Settings Password? Reset</button>
         </div>
         <div id="settingsBody" class="hidden">
         <div id="settingsFields2"></div>
@@ -555,6 +556,14 @@ function doSettingsLogin(){
   api('POST','/api/settings-login',{password:$('s-pass').value})
   .then(function(){ return loadState(); }).then(refreshOrganizer)
   .catch(function(e){ showErr('settingsLoginErr',e.message); });
+}
+function resetSettingsPassword(){
+  var pw=prompt('Reset settings password: enter Organizer password');
+  if(!pw) return;
+  api('POST','/api/settings-reset',{password:pw})
+  .then(function(){ alert('Settings password reset done. Now create a new settings password.'); return loadState(); })
+  .then(refreshOrganizer)
+  .catch(function(e){ alert(e.message); });
 }
 function doLogout(){
   api('POST','/api/logout').then(function(){ return loadState(); }).then(refreshOrganizer);

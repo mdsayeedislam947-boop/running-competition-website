@@ -451,6 +451,14 @@ const server = http.createServer(async (req, res) => {
       res.setHeader('Set-Cookie', `ssession=${token}; HttpOnly; Path=/; Max-Age=${12 * 3600}; SameSite=Lax`);
       return sendJson(res, 200, { ok: true });
     }
+    if (req.method === 'POST' && p === '/api/settings-reset') {
+      if (!isAuthed(req)) return sendJson(res, 401, { error: 'Please login first.' });
+      const b = await readBody(req);
+      if (!checkPassword(b.password || ''))
+        return sendJson(res, 401, { error: 'Organizer password is wrong.' });
+      delete db.settingsAuth; settingsSessions.clear(); save();
+      return sendJson(res, 200, { ok: true });
+    }
     if (req.method === 'POST' && p === '/api/settings') {
       if (!isAuthed(req)) return sendJson(res, 401, { error: 'Please login first.' });
       if (!isSettingsAuthed(req)) return sendJson(res, 401, { error: 'Please login to Competition Settings portal first.' });
