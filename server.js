@@ -426,7 +426,9 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && p === '/api/logout') {
       const m = (req.headers.cookie || '').match(/session=([a-f0-9]+)/);
       if (m) sessions.delete(m[1]);
-      res.setHeader('Set-Cookie', 'session=; HttpOnly; Path=/; Max-Age=0');
+      const sm = (req.headers.cookie || '').match(/ssession=([a-f0-9]+)/);
+      if (sm) settingsSessions.delete(sm[1]);
+      res.setHeader('Set-Cookie', ['session=; HttpOnly; Path=/; Max-Age=0', 'ssession=; HttpOnly; Path=/; Max-Age=0']);
       return sendJson(res, 200, { ok: true });
     }
     if (req.method === 'POST' && p === '/api/change-password') {
