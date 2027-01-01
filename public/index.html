@@ -124,14 +124,42 @@ button.big.red{background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:0 1
 .reg .row{gap:8px;margin-top:12px;flex-wrap:wrap}
 .reg .row button,.reg .row a{border-radius:12px!important;padding:10px 12px;font-weight:700;text-decoration:none;color:#fff}
 .reg img.thumb{width:64px;height:64px;object-fit:cover;border-radius:14px;float:right;margin-left:10px;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+
+/* Premium animation */
+body{overflow-x:hidden}
+body::before,body::after{content:"";position:fixed;border-radius:50%;filter:blur(70px);opacity:.5;z-index:-1;pointer-events:none}
+body::before{width:340px;height:340px;background:#22c55e;top:-120px;left:-100px;animation:blob 9s ease-in-out infinite alternate}
+body::after{width:300px;height:300px;background:#f59e0b;bottom:-120px;right:-90px;animation:blob 11s ease-in-out infinite alternate-reverse}
+@keyframes blob{from{transform:translate(0,0) scale(1)}to{transform:translate(50px,40px) scale(1.18)}}
+header h1{background:linear-gradient(90deg,#fff,#bbf7d0,#fde68a,#fff);background-size:220% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:titleIn .8s ease both,shineText 3.5s linear infinite}
+@keyframes shineText{to{background-position:220% center}}
+#countdown{display:inline-block;margin-top:10px;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;font-weight:800;padding:7px 18px;border-radius:99px;box-shadow:0 8px 20px rgba(234,88,12,.45);animation:pulseChip 1.8s ease-in-out infinite}
+@keyframes pulseChip{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.steps{display:flex;justify-content:space-between;gap:6px;margin:0 2px 14px}
+.steps span{flex:1;text-align:center;background:rgba(255,255,255,.8);border-radius:99px;padding:8px 2px;font-size:12px;font-weight:800;color:#166534;box-shadow:0 4px 14px rgba(5,46,22,.14)}
+.steps span.on{background:linear-gradient(135deg,#22c55e,#15803d);color:#fff}
+button.big,a.big{position:relative;overflow:hidden}
+button.big::after,a.big::after{content:"";position:absolute;top:0;left:-80%;width:55%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.5),transparent);transform:skewX(-20deg);animation:btnShine 2.8s ease-in-out infinite}
+@keyframes btnShine{0%,55%{left:-80%}100%{left:135%}}
+.card{animation:cardIn .55s cubic-bezier(.2,.9,.3,1.2) both}
+input,select,textarea{transition:all .2s}
+input:focus,select:focus,textarea:focus{transform:translateY(-1px)}
+.paybtns a{animation:cardIn .5s ease both}
+.paybtns a:nth-child(2){animation-delay:.07s}.paybtns a:nth-child(3){animation-delay:.14s}.paybtns a:nth-child(4){animation-delay:.21s}
+#doneCard h2{font-size:27px;animation:trophyBounce 1.2s ease-in-out infinite}
+.confetti{position:fixed;top:-12px;width:10px;height:16px;z-index:99;pointer-events:none;animation:confFall 2.6s ease-in forwards}
+@keyframes confFall{to{transform:translateY(105vh) rotate(720deg);opacity:.15}}
+.marquee{overflow:hidden;white-space:nowrap;background:rgba(255,255,255,.14);border-top:1px solid rgba(255,255,255,.25);padding:7px 0;font-weight:700;font-size:14px}
+.marquee span{display:inline-block;padding-left:100%;animation:marq 16s linear infinite}
+@keyframes marq{to{transform:translateX(-100%)}}
 </style>
 </head>
 <body>
 <header id="siteHeader">
   <h1 id="compName">Running Competition</h1>
   <p id="compMeta"></p>
-  <p id="compFee"></p>
-  <div class="sportAnim" aria-hidden="true">
+  <p id="compFee"></p><br><span id="countdown"></span>
+  <div class="marquee"><span>🏃 Register Now &nbsp;•&nbsp; 🏆 AURANGABAD YOUTH POWER &nbsp;•&nbsp; 🥇 10 KM Race &nbsp;•&nbsp; 🎽 Get Your Slip Instantly &nbsp;•&nbsp; 🏃 Register Now &nbsp;•&nbsp; 🏆 AURANGABAD YOUTH POWER &nbsp;•&nbsp; 🥇 10 KM Race</span></div><div class="sportAnim" aria-hidden="true">
     <span class="medal">🏅</span>
     <span class="flag">🏁</span>
     <span class="trophy">🏆</span>
@@ -151,6 +179,7 @@ button.big.red{background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:0 1
 
   <!-- REGISTER -->
   <section id="page-register">
+    <div class="steps"><span id="step1" class="on">1️⃣ Form</span><span id="step2">2️⃣ Payment</span><span id="step3">3️⃣ Slip</span></div>
     <div class="card" id="closedCard" style="display:none">
       <h2 class="center">Registration Opening Soon</h2>
       <p class="center">The organizer is setting up. Please try again in a little while.</p>
@@ -386,7 +415,13 @@ function readSettingsWithQr(prefix){
     return {settings:settings,qrImage:qrImage};
   });
 }
-function renderHeader(){
+function renderCountdown(){
+  var el=$('countdown'); if(!el||!state.settings) return;
+  var d=new Date(state.settings.date); if(isNaN(d)) {el.style.display='none'; return;}
+  var days=Math.ceil((d-new Date())/86400000);
+  el.textContent=days>0?('⏳ '+days+' Days Left — Race Day '+state.settings.date):'🏁 Race Day Is Here!';
+}
+function renderHeader(){ renderCountdown();
   var s=state.settings; if(!s) return;
   $('compName').textContent=s.competitionName;
   $('compMeta').textContent=[s.date,s.venue].filter(Boolean).join(' • ');
@@ -503,6 +538,12 @@ document.addEventListener('change',function(e){
     .catch(function(){ img.src=URL.createObjectURL(e.target.files[0]); img.style.display='block'; });
   }
 });
+function setStep(n){[1,2,3].forEach(function(i){var e=$('step'+i); if(e) e.classList.toggle('on',i===n);});}
+function confetti(){var colors=['#16a34a','#f59e0b','#3b82f6','#ef4444','#a855f7'];
+  for(var i=0;i<70;i++){var d=document.createElement('div');d.className='confetti';
+  d.style.left=Math.random()*100+'vw';d.style.background=colors[i%colors.length];
+  d.style.animationDelay=(Math.random()*.7)+'s';d.style.borderRadius='3px';
+  document.body.appendChild(d);(function(el){setTimeout(function(){el.remove();},3800);})(d);}}
 function toPayment(){
   var v=formValues(), err=validateForm(v);
   showErr('formErr',err); if(err) return;
@@ -524,6 +565,7 @@ function toPayment(){
   $('payOther').href='upi://pay?'+q;
   $('formCard').classList.add('hidden');
   $('payCard').classList.remove('hidden');
+  setStep(2);
   $('siteHeader').classList.add('hidden');
   $('siteTabs').classList.add('hidden');
   window.scrollTo(0,0);
@@ -532,6 +574,7 @@ function toPayment(){
 function backToForm(){
   $('payCard').classList.add('hidden');
   $('formCard').classList.remove('hidden');
+  setStep(1);
   $('siteHeader').classList.remove('hidden');
   $('siteTabs').classList.remove('hidden');
   window.scrollTo(0,0);
@@ -575,6 +618,7 @@ function submitRegistration(){
   }).then(function(j){
     $('payCard').classList.add('hidden');
     $('doneCard').classList.remove('hidden');
+    setStep(3); confetti();
     $('doneBib').textContent=j.slip.id;
     $('doneSlipLink').href=j.slipUrl;
     window.scrollTo(0,0);
