@@ -673,7 +673,7 @@ function submitRegistration(){
   if(!err&&shot.size>10*1024*1024) err='Payment screenshot must be smaller than 10 MB.';
   showErr('payErr',err); if(err) return;
   var btn=$('submitBtn'); btn.disabled=true; btn.textContent='Submitting...';
-  Promise.all([readAadhaarFile(v.file),readFileBase64(shot),passportPhoto(v.photo)]).then(function(files){
+  Promise.all([readAadhaarFile(v.file),readAadhaarFile(shot),passportPhoto(v.photo)]).then(function(files){
     return api('POST','/api/register',{
       name:v.name,age:v.age,gender:v.gender,fatherName:v.fatherName,mobile:v.mobile,
       aadhaar:v.aadhaar,address:v.address,category:v.category,fit:v.fit,rules:v.rules,
