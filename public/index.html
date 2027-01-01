@@ -447,13 +447,28 @@ function passportPhoto(file){
         var data=c.toDataURL('image/jpeg',0.92);
         resolve({name:'passport-photo.jpg',type:'image/jpeg',dataBase64:data.split(',')[1],preview:data});
       }
+      function faceApiCrop(){
+        function run(){
+          faceapi.nets.tinyFaceDetector.loadFromUri('https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights')
+          .then(function(){ return faceapi.detectSingleFace(img,new faceapi.TinyFaceDetectorOptions()); })
+          .then(function(det){
+            if(det){var b=det.box; make(b.x+b.width/2,b.y+b.height/2,b.width);}
+            else make(img.width/2,img.height*0.35,0);
+          }).catch(function(){make(img.width/2,img.height*0.35,0);});
+        }
+        if(window.faceapi) run();
+        else{var sc=document.createElement('script');
+          sc.src='https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js';
+          sc.onload=run; sc.onerror=function(){make(img.width/2,img.height*0.35,0);};
+          document.head.appendChild(sc);}
+      }
       if('FaceDetector' in window){
         new FaceDetector({fastMode:false}).detect(img).then(function(faces){
           if(faces.length){var b=faces[0].boundingBox;
             make(b.x+b.width/2,b.y+b.height/2,b.width);}
           else make(img.width/2,img.height*0.35,0);
         }).catch(function(){make(img.width/2,img.height*0.35,0);});
-      } else make(img.width/2,img.height*0.35,0);
+      } else faceApiCrop();
     };
     img.onerror=function(){ URL.revokeObjectURL(url); reject(new Error('Photo could not be read. Please upload JPG/PNG photo.')); };
     img.src=url;
