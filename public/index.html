@@ -376,6 +376,8 @@ header h1{animation:titleIn .6s ease both}
           <button style="background:#b45309" onclick="setRegFilter('pending')">Pending Verification</button>
           <button style="background:#15803d" onclick="setRegFilter('verified')">Approved</button>
           <button style="background:#b91c1c" onclick="setRegFilter('rejected')">Rejected</button>
+          <button style="background:#16a34a" onclick="setRegFilter('present')">✅ Present</button>
+          <button style="background:#d97706" onclick="setRegFilter('present-pending')">⏳ Present Pending</button>
         </div>
         <a class="big blue" href="/api/excel">⬇ Excel List Download (.xlsx)</a>
         <a class="big blue" href="/api/csv">⬇ CSV List Download</a>
@@ -906,6 +908,8 @@ function renderRegistrations(){
     var pending=regs.filter(function(r){return r.status==='pending';});
     var rejected=regs.filter(function(r){return r.status==='rejected';});
     var collected=verified.reduce(function(s,r){return s+r.fee;},0);
+    var present=regs.filter(function(r){return r.present;});
+    var presentPending=verified.filter(function(r){return !r.present;});
     $('regCount').textContent='('+regs.length+')';
     $('regTotals').innerHTML='<span class="stat">All: '+regs.length+'</span>'
       +'<span class="stat">⏳ Pending: '+pending.length+'</span>'
@@ -914,8 +918,13 @@ function renderRegistrations(){
       +'<span class="stat">💰 Collected: ₹'+collected+'</span>';
     var utrCount={}; regs.forEach(function(r){ var k=String(r.utr||'').replace(/[\s-]/g,'').toUpperCase(); if(k) utrCount[k]=(utrCount[k]||0)+1; });
     var dupUtr=Object.keys(utrCount).filter(function(k){return utrCount[k]>1;});
+    $('regTotals').innerHTML+='<span class="stat" style="background:#dcfce7">✅ Present: '+present.length+'</span>'
+      +'<span class="stat" style="background:#fef3c7">⏳ Present Pending: '+presentPending.length+'</span>';
     if(dupUtr.length) $('regTotals').innerHTML+='<span class="stat warn">⚠ Duplicate UTR: '+dupUtr.length+'</span>';
-    var shown=regFilter==='all'?regs:regs.filter(function(r){return r.status===regFilter;});
+    var shown=regFilter==='all'?regs
+      :regFilter==='present'?regs.filter(function(r){return r.present;})
+      :regFilter==='present-pending'?regs.filter(function(r){return r.status==='verified'&&!r.present;})
+      :regs.filter(function(r){return r.status===regFilter;});
     var q=(($('regSearch')||{}).value||'').trim().toLowerCase();
     if(q) shown=shown.filter(function(r){return (r.id+' '+r.name+' '+r.mobile+' '+r.utr).toLowerCase().indexOf(q)>=0;});
     var sc=$('regSearchCount'); if(sc) sc.textContent=q?('Found: '+shown.length+' registration(s)'):'';
