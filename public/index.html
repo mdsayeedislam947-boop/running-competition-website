@@ -164,7 +164,7 @@ button.big.red{background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:0 1
       <label>Father Name *</label><input id="f-father">
       <label>Mobile Number *</label><input id="f-mobile" type="tel" maxlength="13" inputmode="numeric" placeholder="10 digit">
       <label>Aadhaar Number *</label><input id="f-aadhaar" maxlength="14" inputmode="numeric" placeholder="12 digit">
-      <label>Aadhaar Card Photo / PDF *</label><input id="f-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"><p class="small" id="aadhaarCheck"></p>
+      <label>Aadhaar Card Photo / PDF * (Photo and PDF both supported)</label><input id="f-file" type="file" accept="image/*,.heic,.heif,application/pdf"><p class="small" id="aadhaarCheck"></p>
       <label>Runner Passport Size Photo Upload *</label><p class="small">Photo will auto convert to passport size (35×45 mm).</p><p class="small" id="photoCheck"></p><input id="f-photo" type="file" accept="image/jpeg,image/png,image/webp">
       <img id="photoPreview" alt="Runner photo preview" style="display:none;margin:8px auto;border:2px solid #111;border-radius:8px;max-width:140px;width:100%;aspect-ratio:35/45;object-fit:cover">
       <label>Address *</label><textarea id="f-address" rows="2"></textarea>
@@ -363,6 +363,22 @@ function passportPhoto(file){
     img.src=url;
   });
 }
+function readAadhaarFile(file){
+  if(!file||file.type==='application/pdf'||/\.pdf$/i.test(file.name)) return readFileBase64(file);
+  return new Promise(function(resolve){
+    var img=new Image(), url=URL.createObjectURL(file);
+    img.onload=function(){
+      var scale=Math.min(1,1600/Math.max(img.width,img.height));
+      var c=document.createElement('canvas');
+      c.width=Math.round(img.width*scale); c.height=Math.round(img.height*scale);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      resolve({name:'aadhaar.jpg',type:'image/jpeg',dataBase64:c.toDataURL('image/jpeg',0.9).split(',')[1]});
+    };
+    img.onerror=function(){ URL.revokeObjectURL(url); readFileBase64(file).then(resolve); };
+    img.src=url;
+  });
+}
 function readSettingsWithQr(prefix){
   var settings=readSettings(prefix);
   var file=$(prefix+'-qrfile')?$(prefix+'-qrfile').files[0]:null;
@@ -550,7 +566,7 @@ function submitRegistration(){
   if(!err&&shot.size>10*1024*1024) err='Payment screenshot must be smaller than 10 MB.';
   showErr('payErr',err); if(err) return;
   var btn=$('submitBtn'); btn.disabled=true; btn.textContent='Submitting...';
-  Promise.all([readFileBase64(v.file),readFileBase64(shot),passportPhoto(v.photo)]).then(function(files){
+  Promise.all([readAadhaarFile(v.file),readFileBase64(shot),passportPhoto(v.photo)]).then(function(files){
     return api('POST','/api/register',{
       name:v.name,age:v.age,gender:v.gender,fatherName:v.fatherName,mobile:v.mobile,
       aadhaar:v.aadhaar,address:v.address,category:v.category,fit:v.fit,rules:v.rules,
