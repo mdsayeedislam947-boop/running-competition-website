@@ -123,7 +123,7 @@ button.big.red{background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:0 1
 .reg .badge{border-radius:99px;padding:4px 10px;font-size:12px;font-weight:800}
 .reg .row{gap:8px;margin-top:12px;flex-wrap:wrap}
 .reg .row button,.reg .row a{border-radius:12px!important;padding:10px 12px;font-weight:700;text-decoration:none;color:#fff}
-.reg img.thumb{width:64px;height:64px;object-fit:cover;border-radius:14px;float:right;margin-left:10px;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.reg img.thumb{width:54px;height:70px;object-fit:cover;border-radius:14px;float:right;margin-left:10px;box-shadow:0 4px 12px rgba(0,0,0,.2)}
 
 /* Premium animation */
 body{overflow-x:hidden}
@@ -437,7 +437,7 @@ function passportPhoto(file){
     img.onload=function(){
       function make(cx,cy,faceW){
         var W=413,H=531,c=document.createElement('canvas'); c.width=W; c.height=H;
-        var cropW=faceW?faceW*2.6:Math.min(img.width,img.height*W/H);
+        var cropW=faceW?faceW*1.85:Math.min(img.width,img.height*W/H);
         var cropH=cropW*H/W;
         if(cropH>img.height){cropH=img.height;cropW=cropH*W/H;}
         var x=Math.max(0,Math.min(img.width-cropW,cx-cropW/2));
