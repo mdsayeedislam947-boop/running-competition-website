@@ -942,5 +942,6 @@ function deleteReg(id){
 var _keep=false; try{ _keep=sessionStorage.getItem('keepLogin')==='1'; sessionStorage.removeItem('keepLogin'); }catch(e){}
 (_keep?Promise.resolve():api('POST','/api/logout').catch(function(){})).then(function(){ return loadState(); }).then(function(){ if(location.hash==='#organizer') showTab('organizer'); });
 </script>
+<!-- final-approved-v2 -->
 </body>
 </html>
