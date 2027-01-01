@@ -916,9 +916,10 @@ function renderRegistrations(){
       +'Fee: ₹'+esc(r.fee)+' • UTR: '+esc(r.utr)
       +(utrCount[String(r.utr||'').replace(/[\s-]/g,'').toUpperCase()]>1?' <span class="badge" style="background:#b91c1c;color:#fff">⚠ Duplicate UTR</span>':'')
       +'<div class="row">'
-      +'<button style="background:#15803d" onclick="setStatus(\''+r.id+'\',\'verified\')">✓ Approve</button>'
-      +'<button style="background:#b91c1c" onclick="setStatus(\''+r.id+'\',\'rejected\')">✗ Reject</button>'
-      +(r.status==='verified'?'':'<button style="background:#b45309" onclick="setStatus(\''+r.id+'\',\'pending\')">Pending</button>')
+      +(r.status==='verified'?'<span class="badge" style="background:#15803d;color:#fff;padding:10px 14px;border-radius:10px;font-weight:800">✅ Final Approved</span>'
+        :'<button style="background:#15803d" onclick="setStatus(\''+r.id+'\',\'verified\')">✓ Approve</button>'
+        +'<button style="background:#b91c1c" onclick="setStatus(\''+r.id+'\',\'rejected\')">✗ Reject</button>'
+        +'<button style="background:#b45309" onclick="setStatus(\''+r.id+'\',\'pending\')">Pending</button>')
       +'<a style="background:#1d4ed8" href="/form/'+r.id+'" target="_blank">⬇ Form</a>'
       +(r.runnerPhoto?'<a style="background:#7c3aed" href="/api/runner-photo?id='+r.id+'" target="_blank">Runner Photo</a>':'')
       +'<a style="background:#374151" href="/api/aadhaar-file?id='+r.id+'" target="_blank">Aadhaar File</a>'
@@ -928,7 +929,7 @@ function renderRegistrations(){
     }).join(''):'<p class="small">No registrations in this list yet.</p>';
 }
 function setStatus(id,status){
-  if(status==='verified'&&!confirm(id+' approve this registration?')) return;
+  if(status==='verified'&&!confirm(id+' approve this registration? After approval, Reject/Pending will not be allowed.')) return;
   api('POST','/api/verify',{id:id,status:status}).then(loadRegistrations)
   .catch(function(e){ alert(e.message); });
 }

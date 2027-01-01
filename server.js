@@ -704,15 +704,15 @@ const server = http.createServer(async (req, res) => {
       const color = !ok ? '#b91c1c' : r.status === 'verified' ? '#15803d' : '#b45309';
       const orgOptions = (ok && isAuthed(req)) ? `
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px">
-          <button onclick="setStatus('verified')" style="background:#15803d;color:#fff;border:0;padding:15px;border-radius:14px;font-size:16px;font-weight:800;cursor:pointer">✅ Approve</button>
-          <button onclick="setStatus('rejected')" style="background:#b91c1c;color:#fff;border:0;padding:15px;border-radius:14px;font-size:16px;font-weight:800;cursor:pointer">❌ Reject</button>
+          ${r.status === 'verified' ? '<div style="grid-column:1/3;background:#dcfce7;color:#15803d;padding:15px;border-radius:14px;font-weight:800">✅ Final Approved — No Reject / Pending</div>' : `<button onclick="setStatus('verified')" style="background:#15803d;color:#fff;border:0;padding:15px;border-radius:14px;font-size:16px;font-weight:800;cursor:pointer">✅ Approve</button>
+          <button onclick="setStatus('rejected')" style="background:#b91c1c;color:#fff;border:0;padding:15px;border-radius:14px;font-size:16px;font-weight:800;cursor:pointer">❌ Reject</button>`}
           <a href="/slip/${r.id}?phone=${esc(r.mobile)}" style="background:#1d4ed8;margin-top:0">🧾 View Slip</a>
           <a href="/slip-pdf/${r.id}?phone=${esc(r.mobile)}" download style="background:#7c3aed;margin-top:0">⬇ Slip PDF</a>
         </div>
         <p id="optMsg" style="font-weight:700"></p>
         <script>
         function setStatus(st){
-          if(!confirm(st==='verified'?'Approve this runner?':'Reject this runner?')) return;
+          if(!confirm(st==='verified'?'Approve this runner? After approval, Reject/Pending will not be allowed.':'Reject this runner?')) return;
           fetch('/api/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:'${r.id}',status:st})})
           .then(function(x){return x.json()}).then(function(j){
             document.getElementById('optMsg').textContent=j.error?('❌ '+j.error):(st==='verified'?'✅ Approved':'❌ Rejected');
@@ -833,8 +833,8 @@ const server = http.createServer(async (req, res) => {
       if (!r) return sendJson(res, 404, { error: 'Registration not found.' });
       if (!['verified', 'rejected', 'pending'].includes(b.status))
         return sendJson(res, 400, { error: 'Invalid status.' });
-      if (r.status === 'verified' && b.status === 'pending')
-        return sendJson(res, 400, { error: 'Approved registration cannot be made pending. Only reject is allowed.' });
+      if (r.status === 'verified' && b.status !== 'verified')
+        return sendJson(res, 400, { error: 'Approved registration is final. Reject or Pending is not allowed after approval.' });
       r.status = b.status; save();
       return sendJson(res, 200, { ok: true, id: r.id, status: r.status });
     }
