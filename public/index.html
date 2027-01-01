@@ -810,7 +810,7 @@ function startScan(){
         ctx.drawImage(v,0,0);
         try{
           var img=ctx.getImageData(0,0,canvas.width,canvas.height);
-          var code=window.jsQR?jsQR(img.data,img.width,img.height):null;
+          var code=window.jsQR?jsQR(img.data,img.width,img.height,{inversionAttempts:'attemptBoth'}):null;
           if(code&&code.data){ stopScan(); location.href=code.data; }
         }catch(e){}
       },350);

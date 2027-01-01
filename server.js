@@ -313,7 +313,7 @@ ${photoImg}
 <table>${rows}</table>
 ${aadhaarImg}
 ${payImg}
-<div style="text-align:center;margin:16px 0"><canvas id="verifyQr" width="190" height="190" style="border:2px solid #111;border-radius:10px"></canvas><p class="hint"><b>Organizer Scan to Verify</b><br>${esc(r.id)} • ${esc(statusText)}</p></div>
+<div style="text-align:center;margin:16px 0"><canvas id="verifyQr" width="230" height="230" style="border:2px solid #111;border-radius:10px"></canvas><p class="hint"><b>Organizer Scan to Verify</b><br>${esc(r.id)} • ${esc(statusText)}</p></div>
 <div class="sig"><span>Runner Sign: ______</span><span>Organizer Sign: ______</span></div>
 <p style="text-align:center;color:#6b7280;font-size:13px;margin:18px 0 0">Made By <b>Sayeed Studio</b></p>
 </div>
@@ -325,7 +325,7 @@ ${payImg}
 </div>
 <script src="/qrcode.js"></script>
 <script>
-try{drawQr(document.getElementById('verifyQr'),location.origin+'/verify/${r.id}?phone=${r.mobile}&t=${verifyToken(r)}',190);}catch(e){}
+try{drawQr(document.getElementById('verifyQr'),location.origin+'/v/${r.id}?t=${verifyToken(r)}',230);}catch(e){}
 var LINES=${JSON.stringify([
     s.competitionName, [s.date, s.venue].filter(Boolean).join(' • '),
     (opts.full ? 'Registration Form ' : 'Registration Slip ') + r.id, statusText,
@@ -578,11 +578,10 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 404, { error: 'Registration not found. Please check ID and mobile.' });
       return sendJson(res, 200, { slip: slipData(r), slipUrl: `/slip/${r.id}?phone=${r.mobile}` });
     }
-    const verifyMatch = p.match(/^\/verify\/(RC-\d+)$/);
+    const verifyMatch = p.match(/^\/(?:verify|v)\/(RC-\d+)$/);
     if (req.method === 'GET' && verifyMatch) {
       const r = db.registrations.find(x => x.id === verifyMatch[1]);
-      const ok = r && r.mobile === String(url.searchParams.get('phone') || '').replace(/\D/g, '').slice(-10)
-        && url.searchParams.get('t') === verifyToken(r);
+      const ok = r && url.searchParams.get('t') === verifyToken(r);
       const statusText = !ok ? '❌ FAKE / NOT FOUND'
         : r.status === 'verified' ? '✅ REAL — APPROVED'
         : r.status === 'rejected' ? '⚠ REAL — REJECTED' : '⏳ REAL — PENDING VERIFICATION';
