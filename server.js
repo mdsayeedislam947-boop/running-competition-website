@@ -147,10 +147,10 @@ function buildXlsx(head, rows, photos = []) {
     if (typeof v === 'number' && Number.isFinite(v)) return `<c r="${ref}"${style}><v>${v}</v></c>`;
     return `<c r="${ref}" t="inlineStr"${style}><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
   };
-  const widths = [12, 22, 22, 8, 10, 16, 16, 34, 14, 10, 10, 10, 22, 18, 13, 14, 22];
+  const widths = [12, 22, 22, 8, 10, 16, 16, 34, 10, 10, 22, 13, 14, 22];
   const cols = head.map((_, i) => `<col min="${i + 1}" max="${i + 1}" width="${widths[i] || 16}" customWidth="1"/>`).join('');
   const sheetRows = [head].concat(rows).map((row, ri) =>
-    `<row r="${ri + 1}"${ri ? ' ht="118" customHeight="1"' : ''}>${row.map((v, ci) => cell(ri && ci === 14 && photos[ri - 1] ? '' : v, ri + 1, ci, ri === 0)).join('')}</row>`).join('');
+    `<row r="${ri + 1}"${ri ? ' ht="118" customHeight="1"' : ''}>${row.map((v, ci) => cell(ri && ci === head.indexOf('Photo') && photos[ri - 1] ? '' : v, ri + 1, ci, ri === 0)).join('')}</row>`).join('');
   const lastRef = colName(head.length - 1) + (rows.length + 1);
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${sheetRows}</sheetData><autoFilter ref="A1:${lastRef}"/>${photos.some(Boolean) ? '<drawing r:id="rId1"/>' : ''}</worksheet>`;
@@ -160,7 +160,7 @@ function buildXlsx(head, rows, photos = []) {
     if (!ph) return;
     const n = media.length + 1;
     media.push([`xl/media/image${n}.${ph.ext}`, ph.buf]);
-    anchors.push(`<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>14</xdr:col><xdr:colOff>95250</xdr:colOff><xdr:row>${i + 1}</xdr:row><xdr:rowOff>95250</xdr:rowOff></xdr:from><xdr:to><xdr:col>15</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${i + 2}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${n + 1}" name="Runner Photo ${i + 1}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${n}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${58 * 9525}" cy="${58 * 9525}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:twoCellAnchor>`);
+    anchors.push(`<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>${head.indexOf('Photo')}</xdr:col><xdr:colOff>95250</xdr:colOff><xdr:row>${i + 1}</xdr:row><xdr:rowOff>95250</xdr:rowOff></xdr:from><xdr:to><xdr:col>${head.indexOf('Photo') + 1}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${i + 2}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${n + 1}" name="Runner Photo ${i + 1}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${n}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${58 * 9525}" cy="${58 * 9525}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:twoCellAnchor>`);
   });
   const drawing = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${anchors.join('')}</xdr:wsDr>`;
@@ -189,10 +189,10 @@ function buildXlsx(head, rows, photos = []) {
 }
 function registrationRows() {
   const head = ['Application Number', 'Name', 'Father Name', 'Age', 'Gender', 'Mobile', 'Aadhaar',
-    'Address', 'Category', 'Fit', 'Rules', 'Fee', 'UTR', 'Payment Screenshot', 'Photo', 'Status', 'Date'];
+    'Address', 'Fit', 'Rules', 'UTR', 'Photo', 'Status', 'Date'];
   const rows = db.registrations.map(r =>
     [r.id, r.name, r.fatherName, r.age, r.gender, r.mobile, r.aadhaar, r.address,
-     r.category, r.fit, 'Yes', r.fee, r.utr, r.paymentScreenshot ? 'Yes' : 'No', r.runnerPhoto ? 'Yes' : 'No', r.status, r.createdAt]);
+     r.fit, 'Yes', r.utr, r.runnerPhoto ? 'Yes' : 'No', r.status, r.createdAt]);
   return { head, rows };
 }
 
