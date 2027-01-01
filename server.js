@@ -312,13 +312,10 @@ ${payImg}
 <p style="text-align:center;color:#6b7280;font-size:13px;margin:18px 0 0">Made By <b>Sayeed Studio</b></p>
 </div>
 <div class="btns">
-<button onclick="downloadPng()">⬇ Download ${opts.full ? 'Form' : 'Slip'} (PNG)</button>
-<button class="grey" onclick="sharePng()">Save to Phone / Share</button>
 <button class="grey" onclick="window.print()">Print / Save PDF</button>
 <a class="btn blue" href="/">Home</a>
 </div>
-<p class="hint"><b>Please note your Application Number. After final approval, please download your slip one more time.</b></p><p class="hint">If download does not work: long-press the slip image → "Download image" / "Save to Photos".<br>
-If opened inside WhatsApp, first tap ⋮ → Open in Chrome.</p>
+<p class="hint"><b>Please note your Application Number. After final approval, please download your slip one more time.</b></p><p class="hint">If opened inside WhatsApp, first tap ⋮ → Open in Chrome.</p>
 </div>
 <script>
 var LINES=${JSON.stringify([
