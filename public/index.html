@@ -249,11 +249,19 @@ button.big.red{background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:0 1
 
     <div class="hidden" id="panelCard">
       <div class="card">
-        <h2>Competition Settings</h2>
+        <h2>🔐 Competition Settings Portal</h2>
+        <div id="settingsLock">
+          <p class="small" id="settingsLockText">Enter settings password to open Competition Settings.</p>
+          <label>Settings Password</label><input id="s-pass" type="password">
+          <div class="err hidden" id="settingsLoginErr"></div>
+          <button class="big" onclick="doSettingsLogin()">Open Settings Portal</button>
+        </div>
+        <div id="settingsBody" class="hidden">
         <div id="settingsFields2"></div>
         <div class="err hidden" id="settingsErr"></div>
         <div class="ok hidden" id="settingsOk"></div>
         <button class="big" onclick="saveSettings()">Save Settings</button>
+        </div>
       </div>
       <div class="card">
         <h2>Registrations <span id="regCount"></span></h2>
@@ -360,7 +368,7 @@ function renderHeader(){
 }
 function loadState(){
   return api('GET','/api/state').then(function(j){
-    state.settings=j.settings; state.loggedIn=j.loggedIn; renderHeader();
+    state.settings=j.settings; state.loggedIn=j.loggedIn; state.settingsLoggedIn=j.settingsLoggedIn; state.settingsPasswordSet=j.settingsPasswordSet; renderHeader();
   });
 }
 
@@ -511,7 +519,10 @@ function refreshOrganizer(){
     $('panelCard').classList.toggle('hidden',!state.loggedIn);
     if(!set) $('settingsFields1').innerHTML=settingsFormHtml('s1');
     if(state.loggedIn){
-      $('settingsFields2').innerHTML=settingsFormHtml('s2');
+      $('settingsLock').classList.toggle('hidden',!!state.settingsLoggedIn);
+      $('settingsBody').classList.toggle('hidden',!state.settingsLoggedIn);
+      $('settingsLockText').textContent=state.settingsPasswordSet?'Enter settings password to open Competition Settings.':'First time: create a separate settings password.';
+      if(state.settingsLoggedIn) $('settingsFields2').innerHTML=settingsFormHtml('s2');
       loadRegistrations();
     }
   });
@@ -532,6 +543,12 @@ function doLogin(){
   .then(function(){ return loadState(); })
   .then(refreshOrganizer)
   .catch(function(e){ showErr('loginErr',e.message); });
+}
+function doSettingsLogin(){
+  showErr('settingsLoginErr','');
+  api('POST','/api/settings-login',{password:$('s-pass').value})
+  .then(function(){ return loadState(); }).then(refreshOrganizer)
+  .catch(function(e){ showErr('settingsLoginErr',e.message); });
 }
 function doLogout(){
   api('POST','/api/logout').then(function(){ return loadState(); }).then(refreshOrganizer);

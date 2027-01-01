@@ -34,6 +34,18 @@ function save() {
 }
 
 const sessions = new Map(); // token -> expiry
+const settingsSessions = new Map();
+function isSettingsAuthed(req) {
+  const m = (req.headers.cookie || '').match(/ssession=([a-f0-9]+)/);
+  if (!m) return false;
+  const exp = settingsSessions.get(m[1]);
+  return !!exp && exp > Date.now();
+}
+function checkSettingsPassword(pw) {
+  if (!db.settingsAuth) return false;
+  const h = hashPassword(pw, db.settingsAuth.salt);
+  return crypto.timingSafeEqual(Buffer.from(h), Buffer.from(db.settingsAuth.hash));
+}
 function hashPassword(pw, salt) {
   return crypto.scryptSync(String(pw), salt, 64).toString('hex');
 }
@@ -380,7 +392,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, fs.readFileSync(fp), q.type);
     }
     if (req.method === 'GET' && p === '/api/state') {
-      return sendJson(res, 200, { settings: publicSettings(), loggedIn: isAuthed(req) });
+      return sendJson(res, 200, { settings: publicSettings(), loggedIn: isAuthed(req), settingsLoggedIn: isSettingsAuthed(req), settingsPasswordSet: !!db.settingsAuth });
     }
 
     if (req.method === 'POST' && p === '/api/setup') {
@@ -423,8 +435,25 @@ const server = http.createServer(async (req, res) => {
       save();
       return sendJson(res, 200, { ok: true });
     }
+    if (req.method === 'POST' && p === '/api/settings-login') {
+      if (!isAuthed(req)) return sendJson(res, 401, { error: 'Please login first.' });
+      const b = await readBody(req);
+      if (!db.settingsAuth) {
+        if (!b.password || String(b.password).length < 4)
+          return sendJson(res, 400, { error: 'Settings password must be at least 4 characters.' });
+        const salt = crypto.randomBytes(16).toString('hex');
+        db.settingsAuth = { salt, hash: hashPassword(b.password, salt) }; save();
+      } else if (!checkSettingsPassword(b.password || '')) {
+        return sendJson(res, 401, { error: 'Wrong settings password.' });
+      }
+      const token = crypto.randomBytes(32).toString('hex');
+      settingsSessions.set(token, Date.now() + 12 * 3600 * 1000);
+      res.setHeader('Set-Cookie', `ssession=${token}; HttpOnly; Path=/; Max-Age=${12 * 3600}; SameSite=Lax`);
+      return sendJson(res, 200, { ok: true });
+    }
     if (req.method === 'POST' && p === '/api/settings') {
       if (!isAuthed(req)) return sendJson(res, 401, { error: 'Please login first.' });
+      if (!isSettingsAuthed(req)) return sendJson(res, 401, { error: 'Please login to Competition Settings portal first.' });
       const b = await readBody(req);
       const prevQr = db.settings.qrFile;
       const next = cleanSettings(b.settings || b, db.settings);
