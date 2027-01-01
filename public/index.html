@@ -570,6 +570,7 @@ function validateForm(v){
   if(v.aadhaar.length!==12) return 'Aadhaar number must be 12 digits.';
   if(!v.file) return 'Please upload Aadhaar card photo/PDF.';
   if(window._aadhaarBad) return 'Uploaded file does not look like an Aadhaar card. Please upload correct Aadhaar card photo.';
+  if(window._aadhaarMismatch) return 'Aadhaar number does not match uploaded Aadhaar card. Please check and correct.';
   if(v.file.size>10*1024*1024) return 'Aadhaar file must be smaller than 10 MB.';
   if(!v.photo) return 'Please upload runner photo.';
   if(window._photoBad) return 'Uploaded photo does not look like a passport photo. Please upload a clear face photo.';
@@ -587,18 +588,45 @@ function upiParams(){
     +'&am='+encodeURIComponent(s.fee)+'&cu=INR'
     +'&tn='+encodeURIComponent('Entry Fee');
 }
+function aadhaarMatchUpdate(){
+  var el=$('aadhaarCheck'); if(!el||!window._aadhaarOcr) return;
+  var entered=$('f-aadhaar').value.replace(/\D/g,'');
+  var name=$('f-name').value.trim().toLowerCase();
+  var ocr=window._aadhaarOcr;
+  window._aadhaarMismatch=false;
+  if(!ocr.ok){
+    el.textContent='❌ This does not look like an Aadhaar card. Upload correct Aadhaar photo.';
+    el.style.color='#b91c1c'; return;
+  }
+  var msgs=[];
+  if(entered.length===12){
+    if(ocr.digits.indexOf(entered)>=0) msgs.push('✅ Aadhaar number matches card');
+    else if(ocr.cardNumber){ window._aadhaarMismatch=true; msgs.push('❌ Aadhaar number does NOT match uploaded card. Check number or upload correct card.'); }
+    else msgs.push('⚠ Aadhaar number not read clearly from photo — organizer will verify');
+  } else msgs.push('✅ Aadhaar card check OK — now enter Aadhaar number to match');
+  if(name){
+    var words=name.split(/\s+/).filter(function(w){return w.length>2;});
+    var found=words.filter(function(w){return ocr.text.indexOf(w)>=0;});
+    if(words.length&&found.length===words.length) msgs.push('✅ Name matches card');
+    else if(found.length>0) msgs.push('⚠ Name partly matches card — organizer will verify');
+    else if(ocr.text.length>40) msgs.push('⚠ Name not read clearly from card — organizer will verify');
+  }
+  el.textContent=msgs.join('  •  ');
+  el.style.color=window._aadhaarMismatch?'#b91c1c':'#15803d';
+}
 function checkAadhaarFile(file){
-  window._aadhaarBad=false;
+  window._aadhaarBad=false; window._aadhaarMismatch=false; window._aadhaarOcr=null;
   var el=$('aadhaarCheck'); if(!el) return;
-  if(!file||file.type==='application/pdf'){ el.textContent=file?'PDF uploaded — organizer will verify.':''; return; }
-  el.textContent='⏳ Checking Aadhaar card...';
+  if(!file||file.type==='application/pdf'){ el.textContent=file?'PDF uploaded — organizer will verify Aadhaar details.':''; return; }
+  el.textContent='⏳ Checking Aadhaar card details...';
   function run(){
     Tesseract.recognize(file,'eng').then(function(r){
-      var t=(r.data.text||'').toLowerCase(), digits=t.replace(/\D/g,'');
+      var raw=r.data.text||'', t=raw.toLowerCase(), digits=t.replace(/\D/g,'');
       var ok=/aadhaar|uidai|unique identification|government of india|mera aadhaar/.test(t)||digits.length>=12;
+      var m=raw.replace(/[^0-9\s]/g,' ').match(/\d{4}\s+\d{4}\s+\d{4}/);
       window._aadhaarBad=!ok;
-      el.textContent=ok?'✅ Aadhaar card check OK':'❌ This does not look like an Aadhaar card. Upload correct Aadhaar photo.';
-      el.style.color=ok?'#15803d':'#b91c1c';
+      window._aadhaarOcr={ok:ok,text:t,digits:digits,cardNumber:m?m[0].replace(/\D/g,''):''};
+      aadhaarMatchUpdate();
     }).catch(function(){ el.textContent=''; window._aadhaarBad=false; });
   }
   if(window.Tesseract) run();
@@ -607,6 +635,7 @@ function checkAadhaarFile(file){
     sc.onload=run; sc.onerror=function(){ el.textContent=''; };
     document.head.appendChild(sc); }
 }
+['f-aadhaar','f-name'].forEach(function(id){ var n=$(id); if(n) n.addEventListener('input',aadhaarMatchUpdate); });
 function checkRunnerPhoto(file){
   window._photoBad=false;
   var el=$('photoCheck'); if(!el) return;
