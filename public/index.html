@@ -357,6 +357,13 @@ header h1{animation:titleIn .6s ease both}
         </div>
       </div>
       <div class="card">
+        <h2>📷 Scan Slip QR — Verify Real / Fake</h2>
+        <video id="scanVideo" style="width:100%;border-radius:16px;display:none" playsinline></video>
+        <p class="small" id="scanResult"></p>
+        <button class="big" onclick="startScan()">📷 Open Camera & Scan</button>
+        <button class="big grey" onclick="stopScan()">Stop Camera</button>
+      </div>
+      <div class="card">
         <h2>Registrations <span id="regCount"></span></h2>
         <div id="regTotals"></div>
         <label>🔍 Search Registration</label>
@@ -786,6 +793,26 @@ function resetSettingsPassword(){
   .then(function(){ alert('Settings password reset done. Now create a new settings password.'); return loadState(); })
   .then(refreshOrganizer)
   .catch(function(e){ alert(e.message); });
+}
+var _scanStream=null,_scanTimer=null;
+function stopScan(){ if(_scanTimer)clearInterval(_scanTimer); if(_scanStream)_scanStream.getTracks().forEach(function(t){t.stop();}); _scanStream=null; var v=$('scanVideo'); if(v)v.style.display='none'; }
+function startScan(){
+  var v=$('scanVideo'), out=$('scanResult');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ out.textContent='Camera not supported in this browser. Open slip QR link manually.'; return; }
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(stream){
+    _scanStream=stream; v.srcObject=stream; v.style.display='block'; v.play();
+    out.textContent='Point camera at slip QR code...';
+    function check(){
+      if(!_scanStream) return;
+      if('BarcodeDetector' in window){
+        new BarcodeDetector({formats:['qr_code']}).detect(v).then(function(codes){
+          if(codes.length){ stopScan(); location.href=codes[0].rawValue; }
+        }).catch(function(){});
+      }
+    }
+    _scanTimer=setInterval(check,600);
+    if(!('BarcodeDetector' in window)) out.textContent='QR scanner not supported in this browser. Use phone camera app to scan slip QR.';
+  }).catch(function(){ out.textContent='Camera permission denied. Allow camera and try again.'; });
 }
 function doLogout(){
   api('POST','/api/logout').then(function(){ return loadState(); }).then(refreshOrganizer);

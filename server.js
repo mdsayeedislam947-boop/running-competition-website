@@ -251,6 +251,10 @@ function slipData(r) {
   };
 }
 
+function verifyToken(r) {
+  const secret = (db.organizer && db.organizer.hash) || 'running-competition';
+  return crypto.createHash('sha256').update(r.id + '|' + r.mobile + '|' + r.utr + '|' + secret).digest('hex').slice(0, 16);
+}
 function slipHtml(r, opts = {}) {
   const s = db.settings;
   const statusText = r.status === 'verified' ? 'Approved ✓'
@@ -308,6 +312,7 @@ ${photoImg}
 <table>${rows}</table>
 ${aadhaarImg}
 ${payImg}
+<div style="text-align:center;margin:16px 0"><canvas id="verifyQr" width="190" height="190" style="border:2px solid #111;border-radius:10px"></canvas><p class="hint"><b>Organizer Scan to Verify</b><br>${esc(r.id)} • ${esc(statusText)}</p></div>
 <div class="sig"><span>Runner Sign: ______</span><span>Organizer Sign: ______</span></div>
 <p style="text-align:center;color:#6b7280;font-size:13px;margin:18px 0 0">Made By <b>Sayeed Studio</b></p>
 </div>
@@ -317,7 +322,9 @@ ${payImg}
 </div>
 <p class="hint"><b>Please note your Application Number. After final approval, please download your slip one more time.</b></p><p class="hint">If opened inside WhatsApp, first tap ⋮ → Open in Chrome.</p>
 </div>
+<script src="/qrcode.js"></script>
 <script>
+try{drawQr(document.getElementById('verifyQr'),location.origin+'/verify/${r.id}?phone=${r.mobile}&t=${verifyToken(r)}',190);}catch(e){}
 var LINES=${JSON.stringify([
     s.competitionName, [s.date, s.venue].filter(Boolean).join(' • '),
     (opts.full ? 'Registration Form ' : 'Registration Slip ') + r.id, statusText,
@@ -569,6 +576,17 @@ const server = http.createServer(async (req, res) => {
       if (!r || r.mobile !== String(url.searchParams.get('phone') || '').replace(/\D/g, '').slice(-10))
         return sendJson(res, 404, { error: 'Registration not found. Please check ID and mobile.' });
       return sendJson(res, 200, { slip: slipData(r), slipUrl: `/slip/${r.id}?phone=${r.mobile}` });
+    }
+    const verifyMatch = p.match(/^\/verify\/(RC-\d+)$/);
+    if (req.method === 'GET' && verifyMatch) {
+      const r = db.registrations.find(x => x.id === verifyMatch[1]);
+      const ok = r && r.mobile === String(url.searchParams.get('phone') || '').replace(/\D/g, '').slice(-10)
+        && url.searchParams.get('t') === verifyToken(r);
+      const statusText = !ok ? '❌ FAKE / NOT FOUND'
+        : r.status === 'verified' ? '✅ REAL — APPROVED'
+        : r.status === 'rejected' ? '⚠ REAL — REJECTED' : '⏳ REAL — PENDING VERIFICATION';
+      const color = !ok ? '#b91c1c' : r.status === 'verified' ? '#15803d' : '#b45309';
+      return send(res, 200, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Verify Slip</title><style>body{font-family:system-ui,Arial,sans-serif;margin:0;background:#f0fdf4}.wrap{max-width:520px;margin:0 auto;padding:18px}.card{background:#fff;border-radius:20px;padding:24px;box-shadow:0 16px 40px rgba(0,0,0,.15);text-align:center}h1{font-size:24px}.st{font-size:24px;font-weight:900;color:${color};border:3px solid ${color};border-radius:14px;padding:14px;margin:16px 0}img{width:140px;height:168px;object-fit:cover;border:2px solid #111;border-radius:10px}a{display:block;background:#15803d;color:#fff;padding:15px;border-radius:14px;text-decoration:none;font-weight:800;margin-top:16px}</style></head><body><div class="wrap"><div class="card"><h1>${esc(db.settings.competitionName)}</h1><div class="st">${statusText}</div>${ok ? `${r.runnerPhoto ? `<img src="/api/runner-photo?id=${r.id}&phone=${esc(r.mobile)}">` : ''}<p><b>Application Number:</b> ${esc(r.id)}<br><b>Name:</b> ${esc(r.name)}<br><b>Mobile:</b> ${esc(r.mobile)}<br><b>Category:</b> ${esc(r.category)}</p>` : '<p>This slip is not in our system. Do not allow entry.</p>'}<a href="/">Home</a></div></div></body></html>`, 'text/html; charset=utf-8');
     }
     const slipMatch = p.match(/^\/slip\/(RC-\d+)$/);
     if (req.method === 'GET' && slipMatch) {
