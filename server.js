@@ -438,13 +438,17 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && p === '/api/settings-login') {
       if (!isAuthed(req)) return sendJson(res, 401, { error: 'Please login first.' });
       const b = await readBody(req);
+      const username = String(b.username || '').trim();
+      if (!username) return sendJson(res, 400, { error: 'Settings username is compulsory.' });
       if (!db.settingsAuth) {
         if (!b.password || String(b.password).length < 4)
           return sendJson(res, 400, { error: 'Settings password must be at least 4 characters.' });
         const salt = crypto.randomBytes(16).toString('hex');
-        db.settingsAuth = { salt, hash: hashPassword(b.password, salt) }; save();
-      } else if (!checkSettingsPassword(b.password || '')) {
-        return sendJson(res, 401, { error: 'Wrong settings password.' });
+        db.settingsAuth = { username, salt, hash: hashPassword(b.password, salt) }; save();
+      } else {
+        if (!db.settingsAuth.username) { db.settingsAuth.username = username; save(); }
+        if (db.settingsAuth.username.toLowerCase() !== username.toLowerCase() || !checkSettingsPassword(b.password || ''))
+          return sendJson(res, 401, { error: 'Wrong settings username or password.' });
       }
       const token = crypto.randomBytes(32).toString('hex');
       settingsSessions.set(token, Date.now() + 12 * 3600 * 1000);
@@ -456,6 +460,11 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req);
       if (!checkPassword(b.password || ''))
         return sendJson(res, 401, { error: 'Organizer password is wrong.' });
+      const username = String(b.username || '').trim();
+      if (!username) return sendJson(res, 400, { error: 'Settings username is compulsory for reset.' });
+      if (db.settingsAuth && db.settingsAuth.username &&
+          db.settingsAuth.username.toLowerCase() !== username.toLowerCase())
+        return sendJson(res, 401, { error: 'Settings username does not match.' });
       delete db.settingsAuth; settingsSessions.clear(); save();
       return sendJson(res, 200, { ok: true });
     }

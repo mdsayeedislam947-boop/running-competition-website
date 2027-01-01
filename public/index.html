@@ -252,7 +252,7 @@ button.big.red{background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:0 1
         <h2>🔐 Competition Settings Portal</h2>
         <div id="settingsLock">
           <p class="small" id="settingsLockText">Enter settings password to open Competition Settings.</p>
-          <label>Settings Password</label><input id="s-pass" type="password">
+          <label>Settings Username</label><input id="s-user" autocomplete="username"><label>Settings Password</label><input id="s-pass" type="password">
           <div class="err hidden" id="settingsLoginErr"></div>
           <button class="big" onclick="doSettingsLogin()">Open Settings Portal</button>
           <button class="big grey" onclick="resetSettingsPassword()">Forgot Settings Password? Reset</button>
@@ -528,7 +528,7 @@ function refreshOrganizer(){
     if(state.loggedIn){
       $('settingsLock').classList.toggle('hidden',!!state.settingsLoggedIn);
       $('settingsBody').classList.toggle('hidden',!state.settingsLoggedIn);
-      $('settingsLockText').textContent=state.settingsPasswordSet?'Enter settings password to open Competition Settings.':'First time: create a separate settings password.';
+      $('settingsLockText').textContent=state.settingsPasswordSet?'Enter settings password to open Competition Settings.':'First time: create settings username and password.';
       if(state.settingsLoggedIn) $('settingsFields2').innerHTML=settingsFormHtml('s2');
       loadRegistrations();
     }
@@ -553,14 +553,16 @@ function doLogin(){
 }
 function doSettingsLogin(){
   showErr('settingsLoginErr','');
-  api('POST','/api/settings-login',{password:$('s-pass').value})
+  api('POST','/api/settings-login',{username:$('s-user').value,password:$('s-pass').value})
   .then(function(){ return loadState(); }).then(refreshOrganizer)
   .catch(function(e){ showErr('settingsLoginErr',e.message); });
 }
 function resetSettingsPassword(){
-  var pw=prompt('Reset settings password: enter Organizer password');
+  var un=prompt('Reset settings password: enter Settings Username');
+  if(!un) return;
+  var pw=prompt('Now enter Organizer password');
   if(!pw) return;
-  api('POST','/api/settings-reset',{password:pw})
+  api('POST','/api/settings-reset',{username:un,password:pw})
   .then(function(){ alert('Settings password reset done. Now create a new settings password.'); return loadState(); })
   .then(refreshOrganizer)
   .catch(function(e){ alert(e.message); });
