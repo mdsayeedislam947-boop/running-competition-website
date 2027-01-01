@@ -907,7 +907,7 @@ function deleteReg(id){
   .catch(function(e){ alert(e.message); });
 }
 
-loadState().then(function(){ if(location.hash==='#organizer') showTab('organizer'); });
+api('POST','/api/logout').catch(function(){}).then(function(){ return loadState(); }).then(function(){ if(location.hash==='#organizer') showTab('organizer'); });
 </script>
 </body>
 </html>
