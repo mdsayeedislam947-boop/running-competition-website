@@ -907,7 +907,7 @@ function deleteReg(id){
   .catch(function(e){ alert(e.message); });
 }
 
-loadState();
+loadState().then(function(){ if(location.hash==='#organizer') showTab('organizer'); });
 </script>
 </body>
 </html>
