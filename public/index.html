@@ -107,6 +107,23 @@ button.big.red{background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:0 1
 .badge{padding:3px 12px}
 .small{color:var(--muted)}
 #qrImg,#photoPreview{border-radius:16px!important;box-shadow:0 10px 24px rgba(0,0,0,.16)}
+
+/* Modern approval portal */
+#regTotals{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#regTotals .stat{background:linear-gradient(135deg,#ecfdf5,#d1fae5);border:1px solid #a7f3d0;color:#065f46;
+ padding:8px 12px;border-radius:14px;font-weight:700;font-size:13px}
+#regTotals .stat.warn{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+#regFilters{gap:8px;margin:12px 0}
+#regFilters button{border-radius:99px!important;padding:10px 14px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+#regSearch{margin:4px 0 14px}
+.reg{background:#fff;border:1px solid #e5e7eb;border-left:6px solid #f59e0b;border-radius:18px;
+ padding:16px;margin:12px 0;box-shadow:0 8px 24px rgba(15,23,42,.08);line-height:1.55}
+.reg.approved{border-left-color:#16a34a}.reg.rejected{border-left-color:#dc2626}
+.reg .bib{font-size:18px;color:#065f46}
+.reg .badge{border-radius:99px;padding:4px 10px;font-size:12px;font-weight:800}
+.reg .row{gap:8px;margin-top:12px;flex-wrap:wrap}
+.reg .row button,.reg .row a{border-radius:12px!important;padding:10px 12px;font-weight:700;text-decoration:none;color:#fff}
+.reg img.thumb{width:64px;height:64px;object-fit:cover;border-radius:14px;float:right;margin-left:10px;box-shadow:0 4px 12px rgba(0,0,0,.2)}
 </style>
 </head>
 <body>
@@ -240,7 +257,7 @@ button.big.red{background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:0 1
       </div>
       <div class="card">
         <h2>Registrations <span id="regCount"></span></h2>
-        <p id="regTotals" class="small"></p>
+        <div id="regTotals"></div><input id="regSearch" placeholder="🔍 Search name / mobile / Application Number / UTR" oninput="renderRegistrations()">
         <div class="row" id="regFilters">
           <button style="background:#374151" onclick="setRegFilter('all')">All</button>
           <button style="background:#b45309" onclick="setRegFilter('pending')">Pending Verification</button>
@@ -557,15 +574,19 @@ function renderRegistrations(){
     var rejected=regs.filter(function(r){return r.status==='rejected';});
     var collected=verified.reduce(function(s,r){return s+r.fee;},0);
     $('regCount').textContent='('+regs.length+')';
-    $('regTotals').textContent='All: '+regs.length+' • Pending Verification: '+pending.length
-      +' • Approved: '+verified.length+' • Rejected: '+rejected.length
-      +' • Collected (approved): ₹'+collected;
+    $('regTotals').innerHTML='<span class="stat">All: '+regs.length+'</span>'
+      +'<span class="stat">⏳ Pending: '+pending.length+'</span>'
+      +'<span class="stat">✅ Approved: '+verified.length+'</span>'
+      +'<span class="stat">❌ Rejected: '+rejected.length+'</span>'
+      +'<span class="stat">💰 Collected: ₹'+collected+'</span>';
     var utrCount={}; regs.forEach(function(r){ var k=String(r.utr||'').replace(/[\s-]/g,'').toUpperCase(); if(k) utrCount[k]=(utrCount[k]||0)+1; });
     var dupUtr=Object.keys(utrCount).filter(function(k){return utrCount[k]>1;});
-    if(dupUtr.length) $('regTotals').textContent+=' • ⚠ Duplicate UTR: '+dupUtr.length;
+    if(dupUtr.length) $('regTotals').innerHTML+='<span class="stat warn">⚠ Duplicate UTR: '+dupUtr.length+'</span>';
     var shown=regFilter==='all'?regs:regs.filter(function(r){return r.status===regFilter;});
+    var q=(($('regSearch')||{}).value||'').trim().toLowerCase();
+    if(q) shown=shown.filter(function(r){return (r.id+' '+r.name+' '+r.mobile+' '+r.utr).toLowerCase().indexOf(q)>=0;});
     $('regList').innerHTML=shown.length?shown.map(function(r){
-      return '<div class="reg"><b class="bib">'+esc(r.id)+'</b> '
+      return '<div class="reg '+(r.status==='verified'?'approved':r.status)+'">'+(r.runnerPhoto?'<img class="thumb" src="/api/runner-photo?id='+r.id+'">':'')+'<b class="bib">'+esc(r.id)+'</b> '
       +'<span class="badge b-'+esc(r.status)+'">'+esc(statusLabel(r.status))+'</span><br>'
       +'<b>'+esc(r.name)+'</b> • '+esc(r.category)+' • Age '+esc(r.age)+' • '+esc(r.gender)+'<br>'
       +'Father: '+esc(r.fatherName)+' • Mobile: '+esc(r.mobile)+'<br>'
