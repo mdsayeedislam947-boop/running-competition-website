@@ -708,7 +708,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Privacy Policy - Aurangabad Youth Power</title><style>body{font-family:system-ui,Arial,sans-serif;max-width:720px;margin:0 auto;padding:24px;line-height:1.6;color:#111}h1{font-size:26px}h2{font-size:19px;margin-top:26px}</style></head><body>
 <p style="text-align:center"><img src="/logo.jpg" alt="Youth Power Logo" style="width:130px"></p>
 <h1>Privacy Policy</h1>
-<p><b>Aurangabad Youth Power</b> running competition registration app and website, made by Sayeed Studio.</p>
+<p><b>Aurangabad Youth Power</b> marathon registration app and website, made by Sayeed Studio.</p>
 <h2>Information we collect</h2>
 <p>When you register for the competition, we collect your name, father name, age, gender, mobile number, Aadhaar number, address, category, your photo, Aadhaar card file, payment transaction ID (UTR) and payment screenshot. This information is used only to manage your registration, verify your payment and allow entry on race day.</p>
 <h2>How we use it</h2>
