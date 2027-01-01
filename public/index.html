@@ -152,6 +152,28 @@ input:focus,select:focus,textarea:focus{transform:translateY(-1px)}
 .marquee{overflow:hidden;white-space:nowrap;background:rgba(255,255,255,.14);border-top:1px solid rgba(255,255,255,.25);padding:7px 0;font-weight:700;font-size:14px}
 .marquee span{display:inline-block;padding-left:100%;animation:marq 16s linear infinite}
 @keyframes marq{to{transform:translateX(-100%)}}
+
+/* Pro animation scene */
+.sportAnim{height:130px;background:linear-gradient(180deg,#082f1d 0%,#14532d 45%,#166534 70%,#7c2d12 100%);border-radius:22px;margin:14px 0 4px;box-shadow:inset 0 0 60px rgba(0,0,0,.45),0 16px 36px rgba(5,46,22,.35)}
+.sportAnim .sun{position:absolute;right:34px;top:12px;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,#fef9c3,#f59e0b 65%,transparent 72%);animation:sunPulse 3s ease-in-out infinite}
+@keyframes sunPulse{0%,100%{transform:scale(1);opacity:.95}50%{transform:scale(1.14);opacity:1}}
+.sportAnim .hills{position:absolute;left:0;right:0;bottom:34px;height:52px;background:radial-gradient(ellipse 180px 52px at 15% 100%,#052e16 98%,transparent),radial-gradient(ellipse 220px 62px at 55% 100%,#064e2b 98%,transparent),radial-gradient(ellipse 190px 48px at 90% 100%,#052e16 98%,transparent);opacity:.85;animation:hillsMove 14s linear infinite}
+@keyframes hillsMove{from{background-position:0 0,0 0,0 0}to{background-position:-360px 0,-440px 0,-380px 0}}
+.sportAnim .speed{position:absolute;height:3px;border-radius:99px;background:linear-gradient(90deg,transparent,#fff);opacity:.75;animation:speedLine .9s linear infinite}
+@keyframes speedLine{from{transform:translateX(105vw)}to{transform:translateX(-160px)}}
+.sportAnim .track{height:38px;background:repeating-linear-gradient(90deg,#9a3412 0 54px,#7c2d12 54px 57px);border-top:3px solid #fff;box-shadow:0 -6px 18px rgba(0,0,0,.3)}
+.sportAnim .runner{font-size:42px;bottom:18px;filter:drop-shadow(0 8px 8px rgba(0,0,0,.45));animation:runAcross 4.2s cubic-bezier(.45,.05,.55,.95) infinite,bob .38s ease-in-out infinite alternate}
+.sportAnim .runner.r2{font-size:34px;bottom:4px;animation-duration:5.6s,.34s}
+.sportAnim .runner.r3{font-size:28px;bottom:34px;animation-duration:7.2s,.42s}
+@keyframes bob{from{margin-bottom:0}to{margin-bottom:7px}}
+.card{position:relative}
+.card::before{content:"";position:absolute;inset:0;border-radius:22px;padding:2px;background:linear-gradient(135deg,rgba(34,197,94,.7),transparent 35%,transparent 65%,rgba(245,158,11,.7));-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.tabs button{transition:all .3s cubic-bezier(.2,.9,.3,1.4)}
+.tabs button:active{transform:scale(.94)}
+button.big:hover,a.big:hover{transform:translateY(-2px);box-shadow:0 16px 30px rgba(22,163,74,.45)}
+.reg{transition:transform .2s,box-shadow .2s}
+.reg:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(15,23,42,.14)}
+header h1{font-size:34px}
 </style>
 </head>
 <body>
@@ -160,7 +182,7 @@ input:focus,select:focus,textarea:focus{transform:translateY(-1px)}
   <p id="compMeta"></p>
   <p id="compFee"></p><br><span id="countdown"></span>
   <div class="marquee"><span>🏃 Register Now &nbsp;•&nbsp; 🏆 AURANGABAD YOUTH POWER &nbsp;•&nbsp; 🥇 10 KM Race &nbsp;•&nbsp; 🎽 Get Your Slip Instantly &nbsp;•&nbsp; 🏃 Register Now &nbsp;•&nbsp; 🏆 AURANGABAD YOUTH POWER &nbsp;•&nbsp; 🥇 10 KM Race</span></div><div class="sportAnim" aria-hidden="true">
-    <span class="medal">🏅</span>
+    <div class="sun"></div><div class="hills"></div><div class="speed" style="top:26px;width:90px"></div><div class="speed" style="top:48px;width:130px;animation-delay:-.4s"></div><div class="speed" style="top:70px;width:70px;animation-delay:-.7s"></div><span class="medal">🏅</span>
     <span class="flag">🏁</span>
     <span class="trophy">🏆</span>
     <div class="track"></div>
