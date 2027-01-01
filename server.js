@@ -127,7 +127,7 @@ function zipStore(files) {
   end.writeUInt32LE(centralBuf.length, 12); end.writeUInt32LE(offset, 16);
   return Buffer.concat([...parts, centralBuf, end]);
 }
-function buildXlsx(head, rows) {
+function buildXlsx(head, rows, photos = []) {
   const colName = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - 1 - m) / 26; } return s; };
   const cell = (v, r, c, header) => {
     const ref = colName(c) + r;
@@ -135,16 +135,28 @@ function buildXlsx(head, rows) {
     if (typeof v === 'number' && Number.isFinite(v)) return `<c r="${ref}"${style}><v>${v}</v></c>`;
     return `<c r="${ref}" t="inlineStr"${style}><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
   };
-  const widths = [12, 22, 22, 8, 10, 16, 16, 34, 14, 10, 10, 10, 22, 18, 14, 22];
+  const widths = [12, 22, 22, 8, 10, 16, 16, 34, 14, 10, 10, 10, 22, 18, 14, 14, 22];
   const cols = head.map((_, i) => `<col min="${i + 1}" max="${i + 1}" width="${widths[i] || 16}" customWidth="1"/>`).join('');
   const sheetRows = [head].concat(rows).map((row, ri) =>
-    `<row r="${ri + 1}">${row.map((v, ci) => cell(v, ri + 1, ci, ri === 0)).join('')}</row>`).join('');
+    `<row r="${ri + 1}"${ri ? ' ht="62" customHeight="1"' : ''}>${row.map((v, ci) => cell(ri && ci === 14 && photos[ri - 1] ? '' : v, ri + 1, ci, ri === 0)).join('')}</row>`).join('');
   const lastRef = colName(head.length - 1) + (rows.length + 1);
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${sheetRows}</sheetData><autoFilter ref="A1:${lastRef}"/></worksheet>`;
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${sheetRows}</sheetData><autoFilter ref="A1:${lastRef}"/>${photos.some(Boolean) ? '<drawing r:id="rId1"/>' : ''}</worksheet>`;
+  const media = [];
+  const anchors = [];
+  photos.forEach((ph, i) => {
+    if (!ph) return;
+    const n = media.length + 1;
+    media.push([`xl/media/image${n}.${ph.ext}`, ph.buf]);
+    anchors.push(`<xdr:oneCellAnchor><xdr:from><xdr:col>14</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${i + 1}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="${58 * 9525}" cy="${58 * 9525}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${n + 1}" name="Runner Photo ${i + 1}"/><xdr:cNvPicPr/></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${n}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${58 * 9525}" cy="${58 * 9525}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`);
+  });
+  const drawing = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${anchors.join('')}</xdr:wsDr>`;
+  const drawingRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${media.map((m, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${m[0].split('/').pop()}"/>`).join('')}</Relationships>`;
   return zipStore([
     ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/><Default Extension="webp" ContentType="image/webp"/>${media.length ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : ''}<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
     ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
     ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -154,6 +166,13 @@ function buildXlsx(head, rows) {
     ['xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>`],
     ['xl/worksheets/sheet1.xml', sheet],
+    ...(media.length ? [
+      ['xl/worksheets/_rels/sheet1.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>`],
+      ['xl/drawings/drawing1.xml', drawing],
+      ['xl/drawings/_rels/drawing1.xml.rels', drawingRels],
+      ...media,
+    ] : []),
   ]);
 }
 function registrationRows() {
@@ -573,8 +592,15 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && p === '/api/excel') {
       if (!isAuthed(req)) return sendJson(res, 401, { error: 'Please login first.' });
       const { head, rows } = registrationRows();
+      const photos = db.registrations.map(r => {
+        if (!r.runnerPhoto) return null;
+        const fp = path.join(UPLOAD_DIR, path.basename(r.runnerPhoto.fileName));
+        if (!fs.existsSync(fp)) return null;
+        const ext = (path.extname(fp).slice(1) || 'jpg').toLowerCase();
+        return { buf: fs.readFileSync(fp), ext: ext === 'jpeg' ? 'jpg' : ext };
+      });
       res.setHeader('Content-Disposition', 'attachment; filename="registrations.xlsx"');
-      return send(res, 200, buildXlsx(head, rows),
+      return send(res, 200, buildXlsx(head, rows, photos),
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     }
     if (req.method === 'POST' && p === '/api/verify') {
