@@ -376,6 +376,7 @@ const server = http.createServer(async (req, res) => {
     const p = url.pathname;
 
     if (req.method === 'GET' && (p === '/' || p === '/index.html')) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', 'index.html')), 'text/html; charset=utf-8');
     }
     if (req.method === 'GET' && p === '/qrcode.js') {
