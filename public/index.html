@@ -921,7 +921,7 @@ function renderRegistrations(){
     var sc=$('regSearchCount'); if(sc) sc.textContent=q?('Found: '+shown.length+' registration(s)'):'';
     $('regList').innerHTML=shown.length?shown.map(function(r){
       return '<div class="reg '+(r.status==='verified'?'approved':r.status)+'">'+(r.runnerPhoto?'<img class="thumb" src="/api/runner-photo?id='+r.id+'">':'')+'<b class="bib">'+esc(r.id)+'</b> '
-      +'<span class="badge b-'+esc(r.status)+'">'+esc(statusLabel(r.status))+'</span><br>'
+      +'<span class="badge b-'+esc(r.status)+'">'+esc(statusLabel(r.status))+'</span>'+(r.present?' <span class="badge" style="background:#15803d;color:#fff">✅ Present</span>':'')+'<br>'
       +'<b>'+esc(r.name)+'</b> • '+esc(r.category)+' • Age '+esc(r.age)+' • '+esc(r.gender)+'<br>'
       +'Father: '+esc(r.fatherName)+' • Mobile: '+esc(r.mobile)+'<br>'
       +'Aadhaar: '+esc(r.aadhaar)+'<br>Address: '+esc(r.address)+'<br>'

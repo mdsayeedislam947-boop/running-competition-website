@@ -195,10 +195,10 @@ function buildXlsx(head, rows, photos = []) {
 }
 function registrationRows() {
   const head = ['Application Number', 'Name', 'Father Name', 'Age', 'Gender', 'Mobile', 'Aadhaar',
-    'Address', 'Fit', 'Rules', 'UTR', 'Photo', 'Status', 'Date'];
+    'Address', 'Fit', 'Rules', 'UTR', 'Photo', 'Status', 'Present', 'Date'];
   const rows = db.registrations.map(r =>
     [r.id, r.name, r.fatherName, r.age, r.gender, r.mobile, r.aadhaar, r.address,
-     r.fit, 'Yes', r.utr, r.runnerPhoto ? 'Yes' : 'No', r.status, r.createdAt]);
+     r.fit, 'Yes', r.utr, r.runnerPhoto ? 'Yes' : 'No', r.status, r.present ? 'Present' : '', r.createdAt]);
   return { head, rows };
 }
 
@@ -702,25 +702,21 @@ const server = http.createServer(async (req, res) => {
         : r.status === 'verified' ? '✅ REAL — APPROVED'
         : r.status === 'rejected' ? '⚠ REAL — REJECTED' : '⏳ REAL — PENDING VERIFICATION';
       const color = !ok ? '#b91c1c' : r.status === 'verified' ? '#15803d' : '#b45309';
-      const orgOptions = (ok && isAuthed(req)) ? `
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px">
-          ${r.status === 'verified' ? '<div style="grid-column:1/3;background:#dcfce7;color:#15803d;padding:15px;border-radius:14px;font-weight:800">✅ Final Approved — No Reject / Pending</div>' : `<button onclick="setStatus('verified')" style="background:#15803d;color:#fff;border:0;padding:15px;border-radius:14px;font-size:16px;font-weight:800;cursor:pointer">✅ Approve</button>
-          <button onclick="setStatus('rejected')" style="background:#b91c1c;color:#fff;border:0;padding:15px;border-radius:14px;font-size:16px;font-weight:800;cursor:pointer">❌ Reject</button>`}
-          <a href="/slip/${r.id}?phone=${esc(r.mobile)}" style="background:#1d4ed8;margin-top:0">🧾 View Slip</a>
-          <a href="/slip-pdf/${r.id}?phone=${esc(r.mobile)}" download style="background:#7c3aed;margin-top:0">⬇ Slip PDF</a>
-        </div>
+      const orgOptions = (ok && isAuthed(req)) ? (r.present
+        ? '<div style="background:#dcfce7;color:#15803d;padding:18px;border-radius:14px;font-weight:900;font-size:20px;margin-top:16px">✅ PRESENT</div>'
+        : `<button id="presentBtn" onclick="markPresent()" style="width:100%;background:#15803d;color:#fff;border:0;padding:18px;border-radius:14px;font-size:20px;font-weight:900;cursor:pointer;margin-top:16px">✅ Present</button>
         <p id="optMsg" style="font-weight:700"></p>
         <script>
-        function setStatus(st){
-          if(!confirm(st==='verified'?'Approve this runner? After approval, Reject/Pending will not be allowed.':'Reject this runner?')) return;
-          fetch('/api/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:'${r.id}',status:st})})
+        function markPresent(){
+          fetch('/api/present',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:'${r.id}'})})
           .then(function(x){return x.json()}).then(function(j){
-            document.getElementById('optMsg').textContent=j.error?('❌ '+j.error):(st==='verified'?'✅ Approved':'❌ Rejected');
-            if(!j.error) setTimeout(function(){location.reload()},800);
+            if(j.error){ document.getElementById('optMsg').textContent='❌ '+j.error; return; }
+            var b=document.getElementById('presentBtn');
+            b.textContent='✅ PRESENT'; b.disabled=true; b.style.background='#dcfce7'; b.style.color='#15803d';
           }).catch(function(){document.getElementById('optMsg').textContent='❌ Network error';});
         }
-        </script>` : '';
-      return send(res, 200, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Verify Slip</title><style>body{font-family:system-ui,Arial,sans-serif;margin:0;background:#f0fdf4}.wrap{max-width:520px;margin:0 auto;padding:18px}.card{background:#fff;border-radius:20px;padding:24px;box-shadow:0 16px 40px rgba(0,0,0,.15);text-align:center}h1{font-size:24px}.st{font-size:24px;font-weight:900;color:${color};border:3px solid ${color};border-radius:14px;padding:14px;margin:16px 0}img{width:140px;height:168px;object-fit:cover;border:2px solid #111;border-radius:10px}a{display:block;background:#15803d;color:#fff;padding:15px;border-radius:14px;text-decoration:none;font-weight:800;margin-top:16px}</style></head><body><div class="wrap"><div class="card"><img src="/logo.jpg" alt="Youth Power Logo" style="width:130px;height:auto;border:0"><h1>${esc(db.settings.competitionName)}</h1><div class="st">${statusText}</div>${ok ? `${r.runnerPhoto ? `<img src="/api/runner-photo?id=${r.id}&phone=${esc(r.mobile)}">` : ''}<p><b>Application Number:</b> ${esc(r.id)}<br><b>Name:</b> ${esc(r.name)}<br><b>Mobile:</b> ${esc(r.mobile)}<br><b>Category:</b> ${esc(r.category)}</p>` : '<p>This slip is not in our system. Do not allow entry.</p>'}${orgOptions}<a href="/#organizer" onclick="try{sessionStorage.setItem('keepLogin','1')}catch(e){}">⬅ Back to Scanner</a><a href="/" style="background:#374151">Home</a></div></div></body></html>`, 'text/html; charset=utf-8');
+        </script>`) : '';
+      return send(res, 200, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Verify Slip</title><meta name="format-detection" content="telephone=no"><style>body{font-family:system-ui,Arial,sans-serif;margin:0;background:#f0fdf4}.wrap{max-width:520px;margin:0 auto;padding:18px}.card{background:#fff;border-radius:20px;padding:24px;box-shadow:0 16px 40px rgba(0,0,0,.15);text-align:center}h1{font-size:24px}.st{font-size:24px;font-weight:900;color:${color};border:3px solid ${color};border-radius:14px;padding:14px;margin:16px 0}img{width:140px;height:168px;object-fit:cover;border:2px solid #111;border-radius:10px}a{display:block;background:#15803d;color:#fff;padding:15px;border-radius:14px;text-decoration:none;font-weight:800;margin-top:16px}</style></head><body><div class="wrap"><div class="card"><img src="/logo.jpg" alt="Youth Power Logo" style="width:130px;height:auto;border:0"><h1>${esc(db.settings.competitionName)}</h1><div class="st">${statusText}</div>${ok ? `${r.runnerPhoto ? `<img src="/api/runner-photo?id=${r.id}&phone=${esc(r.mobile)}">` : ''}<p><b>Application Number:</b> ${esc(r.id)}<br><b>Name:</b> ${esc(r.name)}<br><b>Mobile:</b> ${esc(r.mobile)}<br><b>Category:</b> ${esc(r.category)}</p>` : '<p>This slip is not in our system. Do not allow entry.</p>'}${orgOptions}<a href="/#organizer" onclick="try{sessionStorage.setItem('keepLogin','1')}catch(e){}">⬅ Back to Scanner</a><a href="/" style="background:#374151">Home</a></div></div></body></html>`, 'text/html; charset=utf-8');
     }
     if (req.method === 'GET' && p === '/privacy') {
       return send(res, 200, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Privacy Policy - Aurangabad Youth Power</title><style>body{font-family:system-ui,Arial,sans-serif;max-width:720px;margin:0 auto;padding:24px;line-height:1.6;color:#111}h1{font-size:26px}h2{font-size:19px;margin-top:26px}</style></head><body>
@@ -837,6 +833,14 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 400, { error: 'Approved registration is final. Reject or Pending is not allowed after approval.' });
       r.status = b.status; save();
       return sendJson(res, 200, { ok: true, id: r.id, status: r.status });
+    }
+    if (req.method === 'POST' && p === '/api/present') {
+      if (!isAuthed(req)) return sendJson(res, 401, { error: 'Please login first.' });
+      const b = await readBody(req);
+      const r = db.registrations.find(x => x.id === b.id);
+      if (!r) return sendJson(res, 404, { error: 'Registration not found.' });
+      r.present = true; r.presentAt = new Date().toISOString(); save();
+      return sendJson(res, 200, { ok: true, id: r.id, present: true });
     }
     if (req.method === 'POST' && p === '/api/delete') {
       if (!isAuthed(req)) return sendJson(res, 401, { error: 'Please login first.' });
