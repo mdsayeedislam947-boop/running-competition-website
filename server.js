@@ -150,10 +150,10 @@ function buildXlsx(head, rows, photos = []) {
   const widths = [12, 22, 22, 8, 10, 16, 16, 34, 14, 10, 10, 10, 22, 18, 14, 14, 22];
   const cols = head.map((_, i) => `<col min="${i + 1}" max="${i + 1}" width="${widths[i] || 16}" customWidth="1"/>`).join('');
   const sheetRows = [head].concat(rows).map((row, ri) =>
-    `<row r="${ri + 1}"${ri ? ' ht="62" customHeight="1"' : ''}>${row.map((v, ci) => cell(ri && ci === 14 && photos[ri - 1] ? '' : v, ri + 1, ci, ri === 0)).join('')}</row>`).join('');
+    `<row r="${ri + 1}"${ri ? ' ht="62" customHeight="1"' : ''}>${row.map((v, ci) => cell(ri && ci === 14 && photos[ri - 1] ? 'View Photo' : v, ri + 1, ci, ri === 0)).join('')}</row>`).join('');
   const lastRef = colName(head.length - 1) + (rows.length + 1);
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${sheetRows}</sheetData><autoFilter ref="A1:${lastRef}"/>${photos.some(Boolean) ? '<drawing r:id="rId1"/>' : ''}</worksheet>`;
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${sheetRows}</sheetData><autoFilter ref="A1:${lastRef}"/>${photos.some(Boolean) ? '<hyperlinks>' + photos.map((ph, i) => ph ? `<hyperlink ref="O${i + 2}" r:id="rId${100 + i}" display="View Photo"/>` : '').join('') + '</hyperlinks><drawing r:id="rId1"/>' : ''}</worksheet>`;
   const media = [];
   const anchors = [];
   photos.forEach((ph, i) => {
@@ -180,7 +180,7 @@ function buildXlsx(head, rows, photos = []) {
     ['xl/worksheets/sheet1.xml', sheet],
     ...(media.length ? [
       ['xl/worksheets/_rels/sheet1.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>`],
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>${photos.map((ph, i) => ph ? `<Relationship Id="rId${100 + i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://aurangabadyouthpower.dpdns.org/api/runner-photo?id=${ph.id}" TargetMode="External"/>` : '').join('')}</Relationships>`],
       ['xl/drawings/drawing1.xml', drawing],
       ['xl/drawings/_rels/drawing1.xml.rels', drawingRels],
       ...media,
@@ -634,7 +634,7 @@ const server = http.createServer(async (req, res) => {
         const fp = path.join(UPLOAD_DIR, path.basename(r.runnerPhoto.fileName));
         if (!fs.existsSync(fp)) return null;
         const ext = (path.extname(fp).slice(1) || 'jpg').toLowerCase();
-        return { buf: fs.readFileSync(fp), ext: ext === 'jpeg' ? 'jpg' : ext };
+        return { buf: fs.readFileSync(fp), ext: ext === 'jpeg' ? 'jpg' : ext, id: r.id };
       });
       res.setHeader('Content-Disposition', 'attachment; filename="registrations.xlsx"');
       return send(res, 200, buildXlsx(head, rows, photos),
