@@ -165,7 +165,7 @@ button.big.red{background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:0 1
       <label>Mobile Number *</label><input id="f-mobile" type="tel" maxlength="13" inputmode="numeric" placeholder="10 digit">
       <label>Aadhaar Number *</label><input id="f-aadhaar" maxlength="14" inputmode="numeric" placeholder="12 digit">
       <label>Aadhaar Card Photo / PDF *</label><input id="f-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"><p class="small" id="aadhaarCheck"></p>
-      <label>Runner Passport Size Photo Upload *</label><p class="small">Photo will auto convert to passport size (35×45 mm).</p><input id="f-photo" type="file" accept="image/jpeg,image/png,image/webp">
+      <label>Runner Passport Size Photo Upload *</label><p class="small">Photo will auto convert to passport size (35×45 mm).</p><p class="small" id="photoCheck"></p><input id="f-photo" type="file" accept="image/jpeg,image/png,image/webp">
       <img id="photoPreview" alt="Runner photo preview" style="display:none;margin:8px auto;border:2px solid #111;border-radius:8px;max-width:140px;width:100%;aspect-ratio:35/45;object-fit:cover">
       <label>Address *</label><textarea id="f-address" rows="2"></textarea>
       <label>Race Category *</label><select id="f-category"></select>
@@ -418,6 +418,7 @@ function validateForm(v){
   if(window._aadhaarBad) return 'Uploaded file does not look like an Aadhaar card. Please upload correct Aadhaar card photo.';
   if(v.file.size>10*1024*1024) return 'Aadhaar file must be smaller than 10 MB.';
   if(!v.photo) return 'Please upload runner photo.';
+  if(window._photoBad) return 'Uploaded photo does not look like a passport photo. Please upload a clear face photo.';
   if(v.photo.size>10*1024*1024) return 'Runner photo must be smaller than 10 MB.';
   if(!v.address) return 'Please enter address.';
   if(!v.category) return 'Please select category.';
@@ -452,10 +453,36 @@ function checkAadhaarFile(file){
     sc.onload=run; sc.onerror=function(){ el.textContent=''; };
     document.head.appendChild(sc); }
 }
+function checkRunnerPhoto(file){
+  window._photoBad=false;
+  var el=$('photoCheck'); if(!el) return;
+  var img=new Image(), url=URL.createObjectURL(file);
+  img.onload=function(){
+    URL.revokeObjectURL(url);
+    if(img.width<200||img.height<200){
+      window._photoBad=true;
+      el.textContent='❌ Photo is too small. Upload a clear passport size photo.'; el.style.color='#b91c1c'; return;
+    }
+    if('FaceDetector' in window){
+      el.textContent='⏳ Checking photo...';
+      new FaceDetector({fastMode:true}).detect(img).then(function(faces){
+        window._photoBad=!faces.length;
+        el.textContent=faces.length?'✅ Photo check OK':'❌ Face not found. Upload a clear passport size face photo.';
+        el.style.color=faces.length?'#15803d':'#b91c1c';
+      }).catch(function(){ el.textContent='✅ Photo check OK'; el.style.color='#15803d'; });
+    } else {
+      el.textContent='✅ Photo check OK'; el.style.color='#15803d';
+    }
+  };
+  img.onerror=function(){ URL.revokeObjectURL(url); window._photoBad=true;
+    el.textContent='❌ Photo could not be read. Upload JPG/PNG photo.'; el.style.color='#b91c1c'; };
+  img.src=url;
+}
 document.addEventListener('change',function(e){
   if(e.target&&e.target.id==='f-file'&&e.target.files[0]) checkAadhaarFile(e.target.files[0]);
   if(e.target&&e.target.id==='f-photo'&&e.target.files[0]){
     var img=$('photoPreview');
+    checkRunnerPhoto(e.target.files[0]);
     passportPhoto(e.target.files[0]).then(function(p){ img.src=p.preview; img.style.display='block'; })
     .catch(function(){ img.src=URL.createObjectURL(e.target.files[0]); img.style.display='block'; });
   }
