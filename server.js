@@ -256,6 +256,109 @@ function verifyToken(r) {
   const secret = (db.organizer && db.organizer.hash) || 'running-competition';
   return crypto.createHash('sha256').update(r.id + '|' + r.mobile + '|' + r.utr + '|' + secret).digest('hex').slice(0, 16);
 }
+let _qrLib = null;
+function qrMatrix(text) {
+  if (!_qrLib) {
+    const src = fs.readFileSync(path.join(ROOT, 'public', 'qrcode.js'), 'utf8').split('/* drawQr')[0];
+    _qrLib = new Function(src + '; return qrcode;')();
+  }
+  const qr = _qrLib(0, 'M'); qr.addData(text); qr.make();
+  const n = qr.getModuleCount(), rows = [];
+  for (let r = 0; r < n; r++) { let s = ''; for (let c = 0; c < n; c++) s += qr.isDark(r, c) ? '1' : '0'; rows.push(s); }
+  return rows;
+}
+function jpegSize(buf) {
+  let i = 2;
+  while (i < buf.length - 9) {
+    if (buf[i] !== 0xFF) { i++; continue; }
+    const m = buf[i + 1];
+    if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC)
+      return { h: buf.readUInt16BE(i + 5), w: buf.readUInt16BE(i + 7) };
+    i += 2 + buf.readUInt16BE(i + 2);
+  }
+  return null;
+}
+function slipPdf(r, origin) {
+  const s = db.settings;
+  const statusText = r.status === 'verified' ? 'Approved' : r.status === 'rejected' ? 'Rejected - contact organizer' : 'Pending Verification';
+  const sc = r.status === 'verified' ? '0.08 0.5 0.24' : r.status === 'rejected' ? '0.73 0.11 0.11' : '0.71 0.33 0.04';
+  const clean = v => String(v == null ? '' : v).replace(/₹/g, 'Rs. ').replace(/[^\x20-\x7E]/g, '').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+  const ops = [];
+  const Y = t => (842 - t).toFixed(1);
+  const text = (x, top, str, size, bold, color) => {
+    ops.push(`${color || '0 0 0'} rg BT /${bold ? 'F2' : 'F1'} ${size} Tf ${x.toFixed(1)} ${Y(top)} Td (${clean(str)}) Tj ET`);
+  };
+  const center = (top, str, size, bold, color) => text(297.5 - clean(str).length * size * 0.30, top, str, size, bold, color);
+  ops.push('0 0 0 RG 1.5 w 30 30 535 782 re S');
+  // images
+  const images = [];
+  const logoBuf = Buffer.from(LOGO_B64, 'base64');
+  images.push({ name: 'Im1', buf: logoBuf, size: jpegSize(logoBuf), x: 48, top: 42, w: 95, h: 95 });
+  if (r.runnerPhoto) {
+    try {
+      const fp = path.join(UPLOAD_DIR, path.basename(r.runnerPhoto.fileName));
+      const buf = fs.readFileSync(fp), sz = jpegSize(buf);
+      if (sz) images.push({ name: 'Im2', buf, size: sz, x: 418, top: 248, w: 115, h: 138 });
+    } catch {}
+  }
+  for (const im of images) ops.push(`q ${im.w} 0 0 ${im.h} ${im.x} ${Y(im.top + im.h)} cm /${im.name} Do Q`);
+  ops.push('0 0 0 RG 1 w 418 ' + Y(386) + ' 115 138 re S');
+  text(160, 78, s.competitionName, 19, true);
+  text(160, 100, [s.date, s.venue].filter(Boolean).join('  |  '), 12, false, '0.25 0.25 0.25');
+  text(160, 120, 'Registration Slip', 12, true, '0.25 0.25 0.25');
+  center(168, r.id, 27, true);
+  ops.push(`${sc} RG 1.5 w 55 ${Y(212)} 485 34 re S`);
+  center(201, statusText, 15, true, sc);
+  const rows = [
+    ['Application Number', r.id], ['Name', r.name], ['Father Name', r.fatherName],
+    ['Age / Gender', r.age + ' / ' + r.gender], ['Mobile', r.mobile],
+    ['Aadhaar', maskAadhaar(r.aadhaar)], ['Address', r.address], ['Category', r.category],
+    ['Fit/Unfit', r.fit], ['Rules', 'I will obey all competition rules'],
+    ['Entry Fee', 'Rs. ' + r.fee], ['Transaction ID (UTR)', r.utr], ['Status', statusText],
+  ];
+  let top = 240;
+  for (const [k, v] of rows) {
+    text(55, top, k, 11, true, '0.22 0.25 0.31');
+    text(205, top, String(v).slice(0, 38), 11, false);
+    ops.push(`0.9 0.9 0.9 RG 0.7 w 55 ${Y(top + 7)} m 405 ${Y(top + 7)} l S`);
+    top += 21.5;
+  }
+  // QR
+  const qrows = qrMatrix(origin + '/v/' + r.id + '?t=' + verifyToken(r));
+  const qs = 118, qx = 297.5 - qs / 2, qtop = 535, cell = qs / qrows.length;
+  ops.push('0 0 0 rg');
+  qrows.forEach((row, ri) => { for (let c = 0; c < row.length; c++) if (row[c] === '1')
+    ops.push(`${(qx + c * cell).toFixed(2)} ${Y(qtop + (ri + 1) * cell)} ${cell.toFixed(2)} ${cell.toFixed(2)} re f`); });
+  center(672, 'Organizer Scan to Verify - ' + r.id, 11, true);
+  text(55, 718, 'Runner Sign: ____________', 11, false, '0.3 0.3 0.3');
+  text(370, 718, 'Organizer Sign: ____________', 11, false, '0.3 0.3 0.3');
+  center(752, 'Made By Sayeed Studio', 11, true, '0.42 0.45 0.5');
+  center(772, 'Please note your Application Number. After final approval, download your slip one more time.', 9, false, '0.42 0.45 0.5');
+  const content = Buffer.from(ops.join('\n'), 'latin1');
+  const objs = [];
+  const xobj = images.map(im => `/${im.name} ${5 + images.indexOf(im)} 0 R`).join(' ');
+  objs[1] = Buffer.from('<< /Type /Catalog /Pages 2 0 R >>');
+  objs[2] = Buffer.from('<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  objs[3] = Buffer.from(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> /F2 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> >> /XObject << ${xobj} >> >> >>`);
+  objs[4] = Buffer.concat([Buffer.from(`<< /Length ${content.length} >>\nstream\n`), content, Buffer.from('\nendstream')]);
+  images.forEach((im, i) => {
+    objs[5 + i] = Buffer.concat([
+      Buffer.from(`<< /Type /XObject /Subtype /Image /Width ${im.size.w} /Height ${im.size.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.buf.length} >>\nstream\n`),
+      im.buf, Buffer.from('\nendstream')]);
+  });
+  const parts = [Buffer.from('%PDF-1.4\n')]; const offsets = [0]; let len = parts[0].length;
+  for (let i = 1; i < objs.length; i++) {
+    offsets[i] = len;
+    const head = Buffer.from(`${i} 0 obj\n`), tail = Buffer.from('\nendobj\n');
+    parts.push(head, objs[i], tail); len += head.length + objs[i].length + tail.length;
+  }
+  let xref = `xref\n0 ${objs.length}\n0000000000 65535 f \n`;
+  for (let i = 1; i < objs.length; i++) xref += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+  xref += `trailer\n<< /Size ${objs.length} /Root 1 0 R >>\nstartxref\n${len}\n%%EOF`;
+  parts.push(Buffer.from(xref));
+  return Buffer.concat(parts);
+}
+
 function slipHtml(r, opts = {}) {
   const s = db.settings;
   const statusText = r.status === 'verified' ? 'Approved ✓'
@@ -320,6 +423,7 @@ ${payImg}
 <p style="text-align:center;color:#6b7280;font-size:13px;margin:18px 0 0">Made By <b>Sayeed Studio</b></p>
 </div>
 <div class="btns">
+<a class="btn" href="/slip-pdf/${r.id}?phone=${esc(r.mobile)}" download="${r.id}-slip.pdf">⬇ Download PDF</a>
 <button class="grey" onclick="window.print()">Print / Save PDF</button>
 <a class="btn blue" href="/">Home</a>
 </div>
@@ -594,6 +698,15 @@ const server = http.createServer(async (req, res) => {
         : r.status === 'rejected' ? '⚠ REAL — REJECTED' : '⏳ REAL — PENDING VERIFICATION';
       const color = !ok ? '#b91c1c' : r.status === 'verified' ? '#15803d' : '#b45309';
       return send(res, 200, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Verify Slip</title><style>body{font-family:system-ui,Arial,sans-serif;margin:0;background:#f0fdf4}.wrap{max-width:520px;margin:0 auto;padding:18px}.card{background:#fff;border-radius:20px;padding:24px;box-shadow:0 16px 40px rgba(0,0,0,.15);text-align:center}h1{font-size:24px}.st{font-size:24px;font-weight:900;color:${color};border:3px solid ${color};border-radius:14px;padding:14px;margin:16px 0}img{width:140px;height:168px;object-fit:cover;border:2px solid #111;border-radius:10px}a{display:block;background:#15803d;color:#fff;padding:15px;border-radius:14px;text-decoration:none;font-weight:800;margin-top:16px}</style></head><body><div class="wrap"><div class="card"><img src="/logo.jpg" alt="Youth Power Logo" style="width:130px;height:auto;border:0"><h1>${esc(db.settings.competitionName)}</h1><div class="st">${statusText}</div>${ok ? `${r.runnerPhoto ? `<img src="/api/runner-photo?id=${r.id}&phone=${esc(r.mobile)}">` : ''}<p><b>Application Number:</b> ${esc(r.id)}<br><b>Name:</b> ${esc(r.name)}<br><b>Mobile:</b> ${esc(r.mobile)}<br><b>Category:</b> ${esc(r.category)}</p>` : '<p>This slip is not in our system. Do not allow entry.</p>'}<a href="/#organizer" onclick="try{sessionStorage.setItem('keepLogin','1')}catch(e){}">⬅ Back to Scanner</a><a href="/" style="background:#374151">Home</a></div></div></body></html>`, 'text/html; charset=utf-8');
+    }
+    const slipPdfMatch = p.match(/^\/slip-pdf\/(RC-\d+)$/);
+    if (req.method === 'GET' && slipPdfMatch) {
+      const r = db.registrations.find(x => x.id === slipPdfMatch[1]);
+      if (!r || r.mobile !== String(url.searchParams.get('phone') || '').replace(/\D/g, '').slice(-10))
+        return send(res, 404, '<h2>Slip not found.</h2><a href="/">Home</a>', 'text/html; charset=utf-8');
+      const origin = 'https://' + (req.headers.host || 'aurangabadyouthpower.dpdns.org');
+      res.setHeader('Content-Disposition', `attachment; filename="${r.id}-slip.pdf"`);
+      return send(res, 200, slipPdf(r, origin), 'application/pdf');
     }
     const slipMatch = p.match(/^\/slip\/(RC-\d+)$/);
     if (req.method === 'GET' && slipMatch) {
