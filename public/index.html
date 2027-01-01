@@ -964,5 +964,6 @@ var _keep=false; try{ _keep=sessionStorage.getItem('keepLogin')==='1'; sessionSt
 (_keep?Promise.resolve():api('POST','/api/logout').catch(function(){})).then(function(){ return loadState(); }).then(function(){ if(location.hash==='#organizer') showTab('organizer'); });
 </script>
 <!-- final-approved-v2 -->
+<!-- deploy-check-1798828241 -->
 </body>
 </html>
