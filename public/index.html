@@ -798,21 +798,30 @@ var _scanStream=null,_scanTimer=null;
 function stopScan(){ if(_scanTimer)clearInterval(_scanTimer); if(_scanStream)_scanStream.getTracks().forEach(function(t){t.stop();}); _scanStream=null; var v=$('scanVideo'); if(v)v.style.display='none'; }
 function startScan(){
   var v=$('scanVideo'), out=$('scanResult');
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ out.textContent='Camera not supported in this browser. Open slip QR link manually.'; return; }
-  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(stream){
-    _scanStream=stream; v.srcObject=stream; v.style.display='block'; v.play();
-    out.textContent='Point camera at slip QR code...';
-    function check(){
-      if(!_scanStream) return;
-      if('BarcodeDetector' in window){
-        new BarcodeDetector({formats:['qr_code']}).detect(v).then(function(codes){
-          if(codes.length){ stopScan(); location.href=codes[0].rawValue; }
-        }).catch(function(){});
-      }
-    }
-    _scanTimer=setInterval(check,600);
-    if(!('BarcodeDetector' in window)) out.textContent='QR scanner not supported in this browser. Use phone camera app to scan slip QR.';
-  }).catch(function(){ out.textContent='Camera permission denied. Allow camera and try again.'; });
+  function begin(){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ out.textContent='Camera not supported. Use phone camera app to scan slip QR.'; return; }
+    navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(stream){
+      _scanStream=stream; v.srcObject=stream; v.style.display='block'; v.play();
+      out.textContent='Point camera at slip QR code...';
+      var canvas=document.createElement('canvas'), ctx=canvas.getContext('2d',{willReadFrequently:true});
+      _scanTimer=setInterval(function(){
+        if(!_scanStream||v.readyState<2) return;
+        canvas.width=v.videoWidth; canvas.height=v.videoHeight;
+        ctx.drawImage(v,0,0);
+        try{
+          var img=ctx.getImageData(0,0,canvas.width,canvas.height);
+          var code=window.jsQR?jsQR(img.data,img.width,img.height):null;
+          if(code&&code.data){ stopScan(); location.href=code.data; }
+        }catch(e){}
+      },350);
+    }).catch(function(){ out.textContent='Camera permission denied. Allow camera and try again.'; });
+  }
+  if(window.jsQR) begin();
+  else{ out.textContent='Loading scanner...';
+    var sc=document.createElement('script');
+    sc.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+    sc.onload=begin; sc.onerror=function(){out.textContent='Scanner load failed. Use phone camera app to scan slip QR.';};
+    document.head.appendChild(sc); }
 }
 function doLogout(){
   api('POST','/api/logout').then(function(){ return loadState(); }).then(refreshOrganizer);
