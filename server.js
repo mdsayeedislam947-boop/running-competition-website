@@ -699,6 +699,24 @@ const server = http.createServer(async (req, res) => {
       const color = !ok ? '#b91c1c' : r.status === 'verified' ? '#15803d' : '#b45309';
       return send(res, 200, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Verify Slip</title><style>body{font-family:system-ui,Arial,sans-serif;margin:0;background:#f0fdf4}.wrap{max-width:520px;margin:0 auto;padding:18px}.card{background:#fff;border-radius:20px;padding:24px;box-shadow:0 16px 40px rgba(0,0,0,.15);text-align:center}h1{font-size:24px}.st{font-size:24px;font-weight:900;color:${color};border:3px solid ${color};border-radius:14px;padding:14px;margin:16px 0}img{width:140px;height:168px;object-fit:cover;border:2px solid #111;border-radius:10px}a{display:block;background:#15803d;color:#fff;padding:15px;border-radius:14px;text-decoration:none;font-weight:800;margin-top:16px}</style></head><body><div class="wrap"><div class="card"><img src="/logo.jpg" alt="Youth Power Logo" style="width:130px;height:auto;border:0"><h1>${esc(db.settings.competitionName)}</h1><div class="st">${statusText}</div>${ok ? `${r.runnerPhoto ? `<img src="/api/runner-photo?id=${r.id}&phone=${esc(r.mobile)}">` : ''}<p><b>Application Number:</b> ${esc(r.id)}<br><b>Name:</b> ${esc(r.name)}<br><b>Mobile:</b> ${esc(r.mobile)}<br><b>Category:</b> ${esc(r.category)}</p>` : '<p>This slip is not in our system. Do not allow entry.</p>'}<a href="/#organizer" onclick="try{sessionStorage.setItem('keepLogin','1')}catch(e){}">⬅ Back to Scanner</a><a href="/" style="background:#374151">Home</a></div></div></body></html>`, 'text/html; charset=utf-8');
     }
+    if (req.method === 'GET' && p === '/privacy') {
+      return send(res, 200, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Privacy Policy - Aurangabad Youth Power</title><style>body{font-family:system-ui,Arial,sans-serif;max-width:720px;margin:0 auto;padding:24px;line-height:1.6;color:#111}h1{font-size:26px}h2{font-size:19px;margin-top:26px}</style></head><body>
+<p style="text-align:center"><img src="/logo.jpg" alt="Youth Power Logo" style="width:130px"></p>
+<h1>Privacy Policy</h1>
+<p><b>Aurangabad Youth Power</b> running competition registration app and website, made by Sayeed Studio.</p>
+<h2>Information we collect</h2>
+<p>When you register for the competition, we collect your name, father name, age, gender, mobile number, Aadhaar number, address, category, your photo, Aadhaar card file, payment transaction ID (UTR) and payment screenshot. This information is used only to manage your registration, verify your payment and allow entry on race day.</p>
+<h2>How we use it</h2>
+<p>Your details are visible only to the competition organizer. We do not sell your data or share it with advertisers. Your slip shows a masked Aadhaar number.</p>
+<h2>Camera</h2>
+<p>The app may ask for camera permission only so the organizer can scan slip QR codes to verify real or fake slips.</p>
+<h2>Data deletion</h2>
+<p>To delete your registration data, contact the organizer through the competition website. The organizer can delete your registration from the organizer panel.</p>
+<h2>Contact</h2>
+<p>Website: aurangabadyouthpower.dpdns.org</p>
+<p>Made By Sayeed Studio</p>
+</body></html>`, 'text/html; charset=utf-8');
+    }
     const slipPdfMatch = p.match(/^\/slip-pdf\/(RC-\d+)$/);
     if (req.method === 'GET' && slipPdfMatch) {
       const r = db.registrations.find(x => x.id === slipPdfMatch[1]);
