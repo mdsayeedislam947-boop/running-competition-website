@@ -300,7 +300,8 @@ button,a.btn{display:block;text-align:center;background:#15803d;color:#fff;borde
 a.btn.blue{background:#1d4ed8} button.grey{background:#374151}
 .hint{color:#555;font-size:14px;text-align:center}
 .sig{display:flex;justify-content:space-between;margin-top:36px;color:#374151}
-@media print{.btns,.hint{display:none}body{background:#fff}.card{border:1px solid #000}}
+@media print{.btns,.hint{display:none}body{background:#fff}.wrap{max-width:none;padding:0}.card{border:1.5px solid #000;box-shadow:none;page-break-inside:avoid}table{font-size:13px}td{padding:5px 8px}.bib{font-size:26px}h1{font-size:20px}}
+@page{size:A4;margin:10mm}
 </style></head><body><div class="wrap">
 <div class="card" id="card">
 <h1>${esc(s.competitionName)}</h1>
