@@ -382,6 +382,8 @@ header h1{animation:titleIn .6s ease both}
         <a class="big blue" href="/api/excel">⬇ Excel List Download (.xlsx)</a>
         <a class="big blue" href="/api/csv">⬇ CSV List Download</a>
         <a class="big blue" href="/forms/all" target="_blank">⬇ All Forms (Print / PDF)</a>
+        <button class="big" style="background:#7c3aed" onclick="resetNumber()">🔄 Reset Application Number</button>
+        <p class="small" id="resetMsg"></p>
         <div style="height:14px"></div>
         <div id="regList"></div>
       </div>
@@ -953,6 +955,13 @@ function setStatus(id,status){
   if(status==='verified'&&!confirm(id+' approve this registration? After approval, Reject/Pending will not be allowed.')) return;
   api('POST','/api/verify',{id:id,status:status}).then(loadRegistrations)
   .catch(function(e){ alert(e.message); });
+}
+function resetNumber(){
+  if(!confirm('Reset application number? Next registration will start from the correct next number (RC-0001 if list is empty).')) return;
+  api('POST','/api/reset-number',{}).then(function(j){
+    $('resetMsg').textContent='✅ Application number reset. Next number: '+j.nextId;
+    $('resetMsg').style.color='#15803d';
+  }).catch(function(e){ alert(e.message); });
 }
 function deleteReg(id){
   if(!confirm(id+' registration? This cannot be undone.')) return;

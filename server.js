@@ -28,6 +28,11 @@ function defaultData() {
 let db;
 try { db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); }
 catch { db = defaultData(); }
+// Reset application number when list is empty
+if (Array.isArray(db.registrations) && db.registrations.length === 0 && db.nextNumber !== 1) {
+  db.nextNumber = 1;
+  try { const tmp = DATA_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(db, null, 2)); fs.renameSync(tmp, DATA_FILE); } catch {}
+}
 // Venue rename requested by organizer (2027-01-01)
 if (db.settings && (db.settings.venue === 'Sajurmore More' || db.settings.venue === 'Chhabghati Five Star More' || db.settings.venue === 'Start: Sajurmore More | Finish: Chhabghati Five Star More')) {
   db.settings.venue = 'Start: Sajurmore | Finish: Chhabghati Five Star More';
@@ -841,6 +846,16 @@ const server = http.createServer(async (req, res) => {
       if (!r) return sendJson(res, 404, { error: 'Registration not found.' });
       r.present = true; r.presentAt = new Date().toISOString(); save();
       return sendJson(res, 200, { ok: true, id: r.id, present: true });
+    }
+    if (req.method === 'POST' && p === '/api/reset-number') {
+      if (!isAuthed(req)) return sendJson(res, 401, { error: 'Please login first.' });
+      if (db.registrations.length === 0) db.nextNumber = 1;
+      else {
+        const max = Math.max(...db.registrations.map(r => parseInt(String(r.id).replace(/\D/g, ''), 10) || 0));
+        db.nextNumber = max + 1;
+      }
+      save();
+      return sendJson(res, 200, { ok: true, nextNumber: db.nextNumber, nextId: 'RC-' + String(db.nextNumber).padStart(4, '0') });
     }
     if (req.method === 'POST' && p === '/api/delete') {
       if (!isAuthed(req)) return sendJson(res, 401, { error: 'Please login first.' });
