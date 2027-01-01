@@ -491,7 +491,15 @@ function passportPhoto(file){
         }).catch(function(){make(img.width/2,img.height*0.35,0);});
       } else faceApiCrop();
     };
-    img.onerror=function(){ URL.revokeObjectURL(url); reject(new Error('Photo could not be read. Please upload JPG/PNG photo.')); };
+    img.onerror=function(){
+      // Fallback: browser could not decode for cropping (large/HEIC-like JPG).
+      // Send the original photo as-is so registration does not get stuck.
+      if(file.type==='image/jpeg'||file.type==='image/png'||file.type==='image/webp'||/\.(jpe?g|png|webp)$/i.test(file.name)){
+        readFileBase64(file).then(function(f){
+          f.type=f.type||'image/jpeg'; f.preview=url; resolve(f);
+        }).catch(function(){ URL.revokeObjectURL(url); reject(new Error('Photo could not be read. Please upload JPG/PNG photo.')); });
+      } else { URL.revokeObjectURL(url); reject(new Error('Photo could not be read. Please upload JPG/PNG photo.')); }
+    };
     img.src=url;
   });
 }
@@ -657,8 +665,12 @@ function checkRunnerPhoto(file){
       el.textContent='✅ Photo check OK'; el.style.color='#15803d';
     }
   };
-  img.onerror=function(){ URL.revokeObjectURL(url); window._photoBad=true;
-    el.textContent='❌ Photo could not be read. Upload JPG/PNG photo.'; el.style.color='#b91c1c'; };
+  img.onerror=function(){ URL.revokeObjectURL(url);
+    if(file.type==='image/jpeg'||file.type==='image/png'||file.type==='image/webp'||/\.(jpe?g|png|webp)$/i.test(file.name)){
+      window._photoBad=false;
+      el.textContent='✅ Photo uploaded — organizer will verify.'; el.style.color='#15803d';
+    } else { window._photoBad=true;
+      el.textContent='❌ Photo could not be read. Upload JPG/PNG photo.'; el.style.color='#b91c1c'; } };
   img.src=url;
 }
 document.addEventListener('change',function(e){
