@@ -574,8 +574,8 @@ function renderRegistrations(){
       +(utrCount[String(r.utr||'').replace(/[\s-]/g,'').toUpperCase()]>1?' <span class="badge" style="background:#b91c1c;color:#fff">⚠ Duplicate UTR</span>':'')
       +'<div class="row">'
       +'<button style="background:#15803d" onclick="setStatus(\''+r.id+'\',\'verified\')">✓ Approve</button>'
-      +'<button style="background:#b91c1c" onclick="setStatus(\''+r.id+'\',\'rejected\')">✗ Reject</button>'
-      +'<button style="background:#b45309" onclick="setStatus(\''+r.id+'\',\'pending\')">Pending</button>'
+      +(r.status==='verified'?'':'<button style="background:#b91c1c" onclick="setStatus(\''+r.id+'\',\'rejected\')">✗ Reject</button>'
+      +'<button style="background:#b45309" onclick="setStatus(\''+r.id+'\',\'pending\')">Pending</button>')
       +'<a style="background:#1d4ed8" href="/form/'+r.id+'" target="_blank">⬇ Form</a>'
       +(r.runnerPhoto?'<a style="background:#7c3aed" href="/api/runner-photo?id='+r.id+'" target="_blank">Runner Photo</a>':'')
       +'<a style="background:#374151" href="/api/aadhaar-file?id='+r.id+'" target="_blank">Aadhaar File</a>'
@@ -585,6 +585,7 @@ function renderRegistrations(){
     }).join(''):'<p class="small">No registrations in this list yet.</p>';
 }
 function setStatus(id,status){
+  if(status==='verified'&&!confirm(id+' final approval? After approval it cannot be rejected or made pending.')) return;
   api('POST','/api/verify',{id:id,status:status}).then(loadRegistrations)
   .catch(function(e){ alert(e.message); });
 }

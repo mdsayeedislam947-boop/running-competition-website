@@ -610,6 +610,8 @@ const server = http.createServer(async (req, res) => {
       if (!r) return sendJson(res, 404, { error: 'Registration not found.' });
       if (!['verified', 'rejected', 'pending'].includes(b.status))
         return sendJson(res, 400, { error: 'Invalid status.' });
+      if (r.status === 'verified' && b.status !== 'verified')
+        return sendJson(res, 400, { error: 'Final approval is locked. Approved registration cannot be rejected or made pending.' });
       r.status = b.status; save();
       return sendJson(res, 200, { ok: true, id: r.id, status: r.status });
     }
