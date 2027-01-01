@@ -165,8 +165,8 @@ button.big.red{background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:0 1
       <label>Mobile Number *</label><input id="f-mobile" type="tel" maxlength="13" inputmode="numeric" placeholder="10 digit">
       <label>Aadhaar Number *</label><input id="f-aadhaar" maxlength="14" inputmode="numeric" placeholder="12 digit">
       <label>Aadhaar Card Photo / PDF *</label><input id="f-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
-      <label>Runner Photo Upload *</label><input id="f-photo" type="file" accept="image/jpeg,image/png,image/webp">
-      <img id="photoPreview" alt="Runner photo preview" style="display:none;margin:8px auto;border:2px solid #111;border-radius:8px;max-width:180px;width:100%">
+      <label>Runner Passport Size Photo Upload *</label><p class="small">Photo will auto convert to passport size (35×45 mm).</p><input id="f-photo" type="file" accept="image/jpeg,image/png,image/webp">
+      <img id="photoPreview" alt="Runner photo preview" style="display:none;margin:8px auto;border:2px solid #111;border-radius:8px;max-width:140px;width:100%;aspect-ratio:35/45;object-fit:cover">
       <label>Address *</label><textarea id="f-address" rows="2"></textarea>
       <label>Race Category *</label><select id="f-category"></select>
       <label>Fit / Unfit *</label>
@@ -348,6 +348,21 @@ function readFileBase64(file){
     r.onerror=reject; r.readAsDataURL(file);
   });
 }
+function passportPhoto(file){
+  return new Promise(function(resolve,reject){
+    var img=new Image(), url=URL.createObjectURL(file);
+    img.onload=function(){
+      var W=413,H=531,c=document.createElement('canvas'); c.width=W; c.height=H;
+      var scale=Math.max(W/img.width,H/img.height), w=img.width*scale, hh=img.height*scale;
+      c.getContext('2d').drawImage(img,(W-w)/2,(H-hh)/2,w,hh);
+      URL.revokeObjectURL(url);
+      var data=c.toDataURL('image/jpeg',0.92);
+      resolve({name:'passport-photo.jpg',type:'image/jpeg',dataBase64:data.split(',')[1],preview:data});
+    };
+    img.onerror=function(){ URL.revokeObjectURL(url); reject(new Error('Photo could not be read. Please upload JPG/PNG photo.')); };
+    img.src=url;
+  });
+}
 function readSettingsWithQr(prefix){
   var settings=readSettings(prefix);
   var file=$(prefix+'-qrfile')?$(prefix+'-qrfile').files[0]:null;
@@ -418,7 +433,9 @@ function upiParams(){
 }
 document.addEventListener('change',function(e){
   if(e.target&&e.target.id==='f-photo'&&e.target.files[0]){
-    var img=$('photoPreview'); img.src=URL.createObjectURL(e.target.files[0]); img.style.display='block';
+    var img=$('photoPreview');
+    passportPhoto(e.target.files[0]).then(function(p){ img.src=p.preview; img.style.display='block'; })
+    .catch(function(){ img.src=URL.createObjectURL(e.target.files[0]); img.style.display='block'; });
   }
 });
 function toPayment(){
@@ -484,7 +501,7 @@ function submitRegistration(){
   if(!err&&shot.size>10*1024*1024) err='Payment screenshot must be smaller than 10 MB.';
   showErr('payErr',err); if(err) return;
   var btn=$('submitBtn'); btn.disabled=true; btn.textContent='Submitting...';
-  Promise.all([readFileBase64(v.file),readFileBase64(shot),readFileBase64(v.photo)]).then(function(files){
+  Promise.all([readFileBase64(v.file),readFileBase64(shot),passportPhoto(v.photo)]).then(function(files){
     return api('POST','/api/register',{
       name:v.name,age:v.age,gender:v.gender,fatherName:v.fatherName,mobile:v.mobile,
       aadhaar:v.aadhaar,address:v.address,category:v.category,fit:v.fit,rules:v.rules,
