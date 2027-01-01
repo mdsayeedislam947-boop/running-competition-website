@@ -147,10 +147,10 @@ function buildXlsx(head, rows, photos = []) {
     if (typeof v === 'number' && Number.isFinite(v)) return `<c r="${ref}"${style}><v>${v}</v></c>`;
     return `<c r="${ref}" t="inlineStr"${style}><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
   };
-  const widths = [12, 22, 22, 8, 10, 16, 16, 34, 14, 10, 10, 10, 22, 18, 14, 14, 22];
+  const widths = [12, 22, 22, 8, 10, 16, 16, 34, 14, 10, 10, 10, 22, 18, 13, 14, 22];
   const cols = head.map((_, i) => `<col min="${i + 1}" max="${i + 1}" width="${widths[i] || 16}" customWidth="1"/>`).join('');
   const sheetRows = [head].concat(rows).map((row, ri) =>
-    `<row r="${ri + 1}"${ri ? ' ht="62" customHeight="1"' : ''}>${row.map((v, ci) => cell(ri && ci === 14 && photos[ri - 1] ? '' : v, ri + 1, ci, ri === 0)).join('')}</row>`).join('');
+    `<row r="${ri + 1}"${ri ? ' ht="118" customHeight="1"' : ''}>${row.map((v, ci) => cell(ri && ci === 14 && photos[ri - 1] ? '' : v, ri + 1, ci, ri === 0)).join('')}</row>`).join('');
   const lastRef = colName(head.length - 1) + (rows.length + 1);
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${sheetRows}</sheetData><autoFilter ref="A1:${lastRef}"/>${photos.some(Boolean) ? '<drawing r:id="rId1"/>' : ''}</worksheet>`;

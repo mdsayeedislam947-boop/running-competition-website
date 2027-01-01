@@ -382,12 +382,25 @@ function passportPhoto(file){
   return new Promise(function(resolve,reject){
     var img=new Image(), url=URL.createObjectURL(file);
     img.onload=function(){
-      var W=413,H=531,c=document.createElement('canvas'); c.width=W; c.height=H;
-      var scale=Math.max(W/img.width,H/img.height), w=img.width*scale, hh=img.height*scale;
-      c.getContext('2d').drawImage(img,(W-w)/2,(H-hh)/2,w,hh);
-      URL.revokeObjectURL(url);
-      var data=c.toDataURL('image/jpeg',0.92);
-      resolve({name:'passport-photo.jpg',type:'image/jpeg',dataBase64:data.split(',')[1],preview:data});
+      function make(cx,cy,faceW){
+        var W=413,H=531,c=document.createElement('canvas'); c.width=W; c.height=H;
+        var cropW=faceW?faceW*2.6:Math.min(img.width,img.height*W/H);
+        var cropH=cropW*H/W;
+        if(cropH>img.height){cropH=img.height;cropW=cropH*W/H;}
+        var x=Math.max(0,Math.min(img.width-cropW,cx-cropW/2));
+        var y=Math.max(0,Math.min(img.height-cropH,cy-cropH*0.42));
+        c.getContext('2d').drawImage(img,x,y,cropW,cropH,0,0,W,H);
+        URL.revokeObjectURL(url);
+        var data=c.toDataURL('image/jpeg',0.92);
+        resolve({name:'passport-photo.jpg',type:'image/jpeg',dataBase64:data.split(',')[1],preview:data});
+      }
+      if('FaceDetector' in window){
+        new FaceDetector({fastMode:false}).detect(img).then(function(faces){
+          if(faces.length){var b=faces[0].boundingBox;
+            make(b.x+b.width/2,b.y+b.height/2,b.width);}
+          else make(img.width/2,img.height*0.35,0);
+        }).catch(function(){make(img.width/2,img.height*0.35,0);});
+      } else make(img.width/2,img.height*0.35,0);
     };
     img.onerror=function(){ URL.revokeObjectURL(url); reject(new Error('Photo could not be read. Please upload JPG/PNG photo.')); };
     img.src=url;
