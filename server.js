@@ -449,7 +449,7 @@ const server = http.createServer(async (req, res) => {
       const age = Number(b.age);
       const gender = ['Male', 'Female', 'Other'].includes(b.gender) ? b.gender : '';
       const category = s.categories.includes(b.category) ? b.category : '';
-      const utr = String(b.utr || '').trim();
+      const utr = String(b.utr || '').replace(/[\s-]/g, '').toUpperCase();
       if (!name) return sendJson(res, 400, { error: 'Please enter your name.' });
       if (!fatherName) return sendJson(res, 400, { error: 'Please enter father name.' });
       if (!Number.isInteger(age) || age < 5 || age > 100)
@@ -490,7 +490,7 @@ const server = http.createServer(async (req, res) => {
       const buf = Buffer.from(String(f.dataBase64), 'base64');
       if (!buf.length || buf.length > 10 * 1024 * 1024)
         return sendJson(res, 400, { error: 'Aadhaar file must be smaller than 10 MB.' });
-      if (utr && db.registrations.some(r => r.utr && r.utr.toLowerCase() === utr.toLowerCase()))
+      if (utr && db.registrations.some(r => r.utr && String(r.utr).replace(/[\s-]/g, '').toUpperCase() === utr))
         return sendJson(res, 400, { error: 'This Transaction ID has already been used.' });
       if (db.registrations.some(r => r.aadhaar === aadhaar))
         return sendJson(res, 400, { error: 'Registration with this Aadhaar has already been done.' });

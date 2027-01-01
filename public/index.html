@@ -560,6 +560,9 @@ function renderRegistrations(){
     $('regTotals').textContent='All: '+regs.length+' • Pending Verification: '+pending.length
       +' • Approved: '+verified.length+' • Rejected: '+rejected.length
       +' • Collected (approved): ₹'+collected;
+    var utrCount={}; regs.forEach(function(r){ var k=String(r.utr||'').replace(/[\s-]/g,'').toUpperCase(); if(k) utrCount[k]=(utrCount[k]||0)+1; });
+    var dupUtr=Object.keys(utrCount).filter(function(k){return utrCount[k]>1;});
+    if(dupUtr.length) $('regTotals').textContent+=' • ⚠ Duplicate UTR: '+dupUtr.length;
     var shown=regFilter==='all'?regs:regs.filter(function(r){return r.status===regFilter;});
     $('regList').innerHTML=shown.length?shown.map(function(r){
       return '<div class="reg"><b class="bib">'+esc(r.id)+'</b> '
@@ -568,6 +571,7 @@ function renderRegistrations(){
       +'Father: '+esc(r.fatherName)+' • Mobile: '+esc(r.mobile)+'<br>'
       +'Aadhaar: '+esc(r.aadhaar)+'<br>Address: '+esc(r.address)+'<br>'
       +'Fee: ₹'+esc(r.fee)+' • UTR: '+esc(r.utr)
+      +(utrCount[String(r.utr||'').replace(/[\s-]/g,'').toUpperCase()]>1?' <span class="badge" style="background:#b91c1c;color:#fff">⚠ Duplicate UTR</span>':'')
       +'<div class="row">'
       +'<button style="background:#15803d" onclick="setStatus(\''+r.id+'\',\'verified\')">✓ Approve</button>'
       +'<button style="background:#b91c1c" onclick="setStatus(\''+r.id+'\',\'rejected\')">✗ Reject</button>'
