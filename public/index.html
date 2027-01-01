@@ -174,6 +174,34 @@ button.big:hover,a.big:hover{transform:translateY(-2px);box-shadow:0 16px 30px r
 .reg{transition:transform .2s,box-shadow .2s}
 .reg:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(15,23,42,.14)}
 header h1{font-size:34px}
+
+/* Pro modern all sections */
+body{background:radial-gradient(900px 500px at 15% -5%,#16a34a55,transparent 60%),radial-gradient(800px 500px at 90% 0%,#f59e0b44,transparent 60%),linear-gradient(180deg,#041f12 0,#0a3d22 210px,#e8f7ee 420px,#f8fafc 100%)}
+.card{background:rgba(255,255,255,.96);border-radius:26px;padding:24px 20px;box-shadow:0 24px 50px rgba(4,31,18,.18)}
+.card h2{display:flex;align-items:center;gap:10px;font-size:22px;letter-spacing:-.3px}
+.card h2::before{content:"";width:6px;height:26px;border-radius:99px;background:linear-gradient(180deg,#22c55e,#f59e0b)}
+label{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:#475569}
+input,select,textarea{border:2px solid #e5e7eb;border-radius:16px;background:#fff;padding:14px;font-weight:600}
+input:focus,select:focus,textarea:focus{border-color:#16a34a;box-shadow:0 0 0 5px rgba(34,197,94,.18)}
+input[type=file]{padding:11px;background:#f0fdf4;border-style:dashed;border-color:#86efac;font-size:14px}
+.radio label{text-transform:none;letter-spacing:0;font-size:16px;border-radius:16px;padding:14px}
+.radio label:has(input:checked){background:linear-gradient(135deg,#dcfce7,#bbf7d0);border-color:#16a34a;color:#14532d;box-shadow:0 8px 20px rgba(22,163,74,.25)}
+.check{text-transform:none;letter-spacing:0;font-size:15px;border-radius:16px}
+.steps span{padding:10px 2px;font-size:13px}
+.tabs{border-radius:22px;padding:7px}
+.tabs button{border-radius:16px;font-size:15px}
+button.big,a.big{border-radius:18px;font-size:17px;letter-spacing:.2px}
+.paybtns a{border-radius:18px;font-size:16px}
+#payCard{background:linear-gradient(180deg,#fff,#f0fdf4)}
+#qrImg{border:3px solid #052e16!important;border-radius:20px!important;padding:8px;background:#fff}
+#doneCard{text-align:center;background:linear-gradient(180deg,#fff,#ecfdf5)}
+#doneBib{font-size:30px;color:#15803d}
+.reg{border-radius:20px;padding:18px}
+#regTotals .stat{border-radius:16px;padding:10px 14px;font-size:14px}
+.badge{text-transform:uppercase;letter-spacing:.5px}
+footer,.footer{text-align:center;color:#64748b;padding:18px;font-weight:600}
+::selection{background:#bbf7d0}
+html{scroll-behavior:smooth}
 </style>
 </head>
 <body>
@@ -208,19 +236,19 @@ header h1{font-size:34px}
     </div>
     <div class="card" id="formCard">
       <h2>Runner Registration Form</h2>
-      <label>Name *</label><input id="f-name" autocomplete="name">
-      <label>Age *</label><input id="f-age" type="number" min="5" max="100" inputmode="numeric">
-      <label>Gender *</label>
+      <label>👤 Name *</label><input id="f-name" autocomplete="name">
+      <label>🎂 Age *</label><input id="f-age" type="number" min="5" max="100" inputmode="numeric">
+      <label>⚧ Gender *</label>
       <select id="f-gender"><option value="">-- Select --</option><option>Male</option><option>Female</option><option>Other</option></select>
-      <label>Father Name *</label><input id="f-father">
-      <label>Mobile Number *</label><input id="f-mobile" type="tel" maxlength="13" inputmode="numeric" placeholder="10 digit">
-      <label>Aadhaar Number *</label><input id="f-aadhaar" maxlength="14" inputmode="numeric" placeholder="12 digit">
+      <label>👨 Father Name *</label><input id="f-father">
+      <label>📱 Mobile Number *</label><input id="f-mobile" type="tel" maxlength="13" inputmode="numeric" placeholder="10 digit">
+      <label>🪪 Aadhaar Number *</label><input id="f-aadhaar" maxlength="14" inputmode="numeric" placeholder="12 digit">
       <label>Aadhaar Card Photo / PDF * (Photo and PDF both supported)</label><input id="f-file" type="file" accept="image/*,.heic,.heif,application/pdf"><p class="small" id="aadhaarCheck"></p>
       <label>Runner Passport Size Photo Upload *</label><p class="small">Photo will auto convert to passport size (35×45 mm).</p><p class="small" id="photoCheck"></p><input id="f-photo" type="file" accept="image/jpeg,image/png,image/webp">
       <img id="photoPreview" alt="Runner photo preview" style="display:none;margin:8px auto;border:2px solid #111;border-radius:8px;max-width:140px;width:100%;aspect-ratio:35/45;object-fit:cover">
-      <label>Address *</label><textarea id="f-address" rows="2"></textarea>
-      <label>Race Category *</label><select id="f-category"></select>
-      <label>Fit / Unfit *</label>
+      <label>🏠 Address *</label><textarea id="f-address" rows="2"></textarea>
+      <label>🏁 Race Category *</label><select id="f-category"></select>
+      <label>💪 Fit / Unfit *</label>
       <div class="radio">
         <label><input type="radio" name="fit" value="Fit"> Fit ✓</label>
         <label><input type="radio" name="fit" value="Unfit"> Unfit</label>
