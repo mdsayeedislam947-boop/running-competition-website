@@ -153,7 +153,7 @@ function buildXlsx(head, rows, photos = []) {
     `<row r="${ri + 1}"${ri ? ' ht="118" customHeight="1"' : ''}>${row.map((v, ci) => cell(ri && ci === head.indexOf('Photo') && photos[ri - 1] ? '' : v, ri + 1, ci, ri === 0)).join('')}</row>`).join('');
   const lastRef = colName(head.length - 1) + (rows.length + 1);
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${sheetRows}</sheetData><autoFilter ref="A1:${lastRef}"/>${photos.some(Boolean) ? '<drawing r:id="rId1"/>' : ''}</worksheet>`;
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${sheetRows}</sheetData><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/><pageMargins left="0.25" right="0.25" top="0.4" bottom="0.4"/><printOptions horizontalCentered="1"/><autoFilter ref="A1:${lastRef}"/>${photos.some(Boolean) ? '<drawing r:id="rId1"/>' : ''}</worksheet>`;
   const media = [];
   const anchors = [];
   photos.forEach((ph, i) => {
